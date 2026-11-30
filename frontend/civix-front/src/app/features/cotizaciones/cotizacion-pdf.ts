@@ -104,6 +104,18 @@ export async function descargarPdfCotizacion(cotizacion: CotizacionDetalle): Pro
       3: { cellWidth: 34, halign: 'right' },
       4: { cellWidth: 34, halign: 'right' },
     },
+    // Los títulos de la tabla toman la misma alineación que su columna:
+    // "#" centrado y Cantidad, Precio unitario y Subtotal a la derecha.
+    didParseCell: (data) => {
+      if (data.section !== 'head') {
+        return;
+      }
+      if (data.column.index === 0) {
+        data.cell.styles.halign = 'center';
+      } else if (data.column.index >= 2) {
+        data.cell.styles.halign = 'right';
+      }
+    },
   });
 
   // Total (RF-009)
