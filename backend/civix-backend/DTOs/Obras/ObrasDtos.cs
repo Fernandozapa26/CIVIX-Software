@@ -29,8 +29,8 @@ namespace civix_backend.DTOs.Obras
         [Range(0, 999999999999, ErrorMessage = "El presupuesto no puede ser negativo.")]
         public decimal Presupuesto { get; set; }
 
-        [Range(0, 100, ErrorMessage = "El avance debe estar entre 0 y 100.")]
-        public int Avance { get; set; }
+        // Sin campo Avance: el avance de la obra es de solo lectura y lo calcula el sistema
+        // con el último avance registrado. Si un cliente lo envía, se ignora.
 
         [Range(0, int.MaxValue, ErrorMessage = "El personal no puede ser negativo.")]
         public int Personal { get; set; }

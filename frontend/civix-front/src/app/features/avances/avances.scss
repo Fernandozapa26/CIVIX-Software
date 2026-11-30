@@ -308,3 +308,116 @@
     width: 100%;
   }
 }
+
+/* Miniaturas de las fotos: ahora son botones que abren el visor */
+.timeline__foto {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--cx-foco);
+  }
+}
+
+/* ---------- Visor de fotos ---------- */
+.visor {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(2, 8, 11, 0.88);
+  animation: cx-fade-in 180ms ease both;
+
+  &__dialogo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(1100px, 100%);
+    max-height: 100%;
+  }
+
+  &__barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    color: #fff;
+  }
+
+  &__titulo {
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  &__contador {
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  &__figura {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    margin: 0;
+
+    img {
+      max-width: 100%;
+      max-height: calc(100vh - 7rem);
+      object-fit: contain;
+      border-radius: var(--cx-radio-sm);
+      box-shadow: var(--cx-sombra-modal);
+    }
+  }
+
+  &__cerrar,
+  &__flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    transition: background var(--cx-transicion);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--cx-foco);
+    }
+  }
+
+  &__flecha {
+    position: absolute;
+    top: 50%;
+    font-size: 1.25rem;
+
+    &--prev {
+      left: 0.5rem;
+    }
+
+    &--next {
+      right: 0.5rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visor {
+    animation: none;
+  }
+}

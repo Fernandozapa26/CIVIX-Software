@@ -296,3 +296,25 @@ fieldset {
     align-items: flex-start;
   }
 }
+
+/* Avance (%) en el formulario: solo lectura, lo calcula el sistema con los avances */
+.obra-avance-auto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px dashed var(--cx-borde-fuerte);
+  border-radius: var(--cx-radio-sm);
+  background: var(--cx-superficie-2);
+
+  strong {
+    font-size: 1.05rem;
+    color: var(--cx-texto);
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--cx-texto-secundario);
+  }
+}

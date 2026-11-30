@@ -3,7 +3,11 @@
     <div>
       <p class="cx-eyebrow">Seguimiento de obra</p>
       <h1 class="cx-title">Avances</h1>
-      <p class="cx-subtitle">Registra el progreso de la construcción con descripciones y fotografías.</p>
+      @if (puedeGestionar()) {
+        <p class="cx-subtitle">Registra el progreso de la construcción con descripciones y fotografías.</p>
+      } @else {
+        <p class="cx-subtitle">Consulta el progreso de tus obras.</p>
+      }
     </div>
 
     @if (puedeGestionar()) {
@@ -112,15 +116,14 @@
             @if (avance.imagenes.length) {
               <div class="timeline__gallery">
                 @for (img of avance.imagenes; track img; let n = $index) {
-                  <a
-                    class="cx-photo"
-                    [attr.href]="img | imagenProtegida | async"
-                    target="_blank"
-                    rel="noopener"
-                    [attr.aria-label]="'Abrir foto ' + (n + 1) + ' del avance en una pestaña nueva'"
+                  <button
+                    type="button"
+                    class="cx-photo timeline__foto"
+                    (click)="abrirVisor(avance, n, $event)"
+                    [attr.aria-label]="'Ver foto ' + (n + 1) + ' de ' + avance.imagenes.length + ' en grande'"
                   >
                     <img [attr.src]="img | imagenProtegida | async" [alt]="'Foto ' + (n + 1) + ' del avance de ' + nombreObra(avance.obraId)" loading="lazy" />
-                  </a>
+                  </button>
                 }
               </div>
             }
@@ -331,6 +334,50 @@
             Eliminar
           </button>
         </footer>
+      </div>
+    </div>
+  }
+
+  <!-- VISOR DE FOTOS (Esc cierra; flechas pasan de foto) -->
+  @if (visor(); as v) {
+    <div class="visor" (click)="cerrarVisor()">
+      <div
+        class="visor__dialogo"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-visor"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="visor__barra">
+          <p id="titulo-visor" class="visor__titulo">
+            {{ v.titulo }}
+            @if (v.fotos.length > 1) {
+              <span class="visor__contador">· Foto {{ v.indice + 1 }} de {{ v.fotos.length }}</span>
+            }
+          </p>
+          <button #botonCerrar type="button" class="visor__cerrar" aria-label="Cerrar visor" (click)="cerrarVisor()">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </header>
+
+        <figure class="visor__figura">
+          @if (fotoVisor() | imagenProtegida | async; as url) {
+            <img [src]="url" [alt]="'Foto ' + (v.indice + 1) + ' de ' + v.fotos.length + ' · ' + v.titulo" />
+          } @else {
+            <span class="spinner-border text-light" role="status">
+              <span class="visually-hidden">Cargando foto…</span>
+            </span>
+          }
+        </figure>
+
+        @if (v.fotos.length > 1) {
+          <button type="button" class="visor__flecha visor__flecha--prev" aria-label="Foto anterior" (click)="moverVisor(-1)">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="visor__flecha visor__flecha--next" aria-label="Foto siguiente" (click)="moverVisor(1)">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </button>
+        }
       </div>
     </div>
   }
