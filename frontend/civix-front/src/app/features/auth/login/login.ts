@@ -3,9 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
-import { environment } from '../../../../environments/environment';
 import { AuthService, RUTA_INICIO } from '../../../core/services/auth.service';
-import { CuentaPrueba } from '../../../core/models/auth.models';
 import { obtenerMensajeError } from '../../../core/utils/http-error';
 
 @Component({
@@ -21,8 +19,6 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  /** Solo tiene cuentas en desarrollo: environment.prod.ts la deja vacía. */
-  protected readonly cuentasPrueba = environment.cuentasPrueba;
   protected readonly sesionExpirada = this.route.snapshot.queryParamMap.has('sesionExpirada');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -31,12 +27,6 @@ export class Login {
     correo: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
-
-  /** Acceso rápido: llena el formulario con la cuenta de prueba e inicia sesión. */
-  protected usarCuenta(cuenta: CuentaPrueba): void {
-    this.form.setValue({ correo: cuenta.correo, password: cuenta.password });
-    this.enviar();
-  }
 
   protected campoInvalido(campo: 'correo' | 'password'): boolean {
     const control = this.form.controls[campo];

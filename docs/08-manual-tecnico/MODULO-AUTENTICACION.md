@@ -211,7 +211,7 @@ Aunque `register` es `[AllowAnonymous]`, el middleware de autenticación igual l
 
 ### 5.1 `environments/environment.ts`
 - `apiUrl`: URL base de la API (`http://localhost:5067/api`, perfil **http** de `launchSettings.json`).
-- `mostrarCuentasPrueba`: muestra u oculta las tarjetas de acceso rápido. Ponerlo en `false` antes de una entrega real.
+- Las tarjetas de cuentas de prueba del login se retiraron para la versión final. Las cuentas siguen existiendo en la base de datos (script `002_datos_prueba_auth.sql`) y se ingresan escribiendo correo y contraseña.
 
 ### 5.2 `app/core/models/auth.models.ts`
 - Interfaces que reflejan los DTO del backend: `LoginRequest`, `RegisterRequest`, `AuthResponse` y `UsuarioSesion`.
@@ -257,14 +257,13 @@ Pantalla dividida del prototipo de Figma.
 - **`login.ts`**
   - Formulario reactivo tipado (`NonNullableFormBuilder`) con validadores `required` y `email`.
   - Signals `enviando` y `error`.
-  - `usarCuenta()`: al pulsar una tarjeta de prueba, llena el formulario e inicia sesión de inmediato.
   - Después de iniciar sesión navega al `returnUrl` (solo si es una ruta interna) o a `/inicio`.
 - **`login.html`**
   - Etiqueta "Acceso seguro", título, campos con iconos y botón naranja.
-  - Enlace al registro y bloque "Cuentas de prueba" con las 3 tarjetas.
-  - Usa `@if`, `@for` y `@switch`, sin directivas `*ngIf`.
+  - Enlace a "¿Olvidaste tu contraseña?" y al registro.
+  - Usa `@if`, sin directivas `*ngIf`.
   - Los errores se anuncian con `role="alert"` y los campos inválidos llevan `aria-invalid`.
-- **`login.scss`:** estilos de las tarjetas de prueba. Importa los estilos compartidos de `_auth-form.scss`.
+- **`login.scss`:** importa los estilos compartidos de `_auth-form.scss`.
 
 ### 5.9 `app/features/auth/register/`
 - Formulario con nombre, correo, contraseña y confirmación.
@@ -318,7 +317,7 @@ npm start                # http://localhost:4200 -> redirige a /login
 ## 7. Pruebas manuales sugeridas
 
 1. Abrir `http://localhost:4200`. Debe redirigir a `/login`.
-2. Pulsar la tarjeta **Administrador**. Debe entrar a Inicio y ver Materiales y Usuarios en el menú.
+2. Iniciar sesión con `admin@civix.co` / `Admin123`. Debe entrar a Inicio y ver Materiales y Usuarios en el menú.
 3. Cerrar sesión y entrar como **Cliente**. No deben aparecer Materiales ni Usuarios. Escribir `/materiales` en la barra de direcciones debe llevar de vuelta a Inicio.
 4. Intentar entrar con una contraseña incorrecta. Debe aparecer "Correo o contraseña incorrectos.".
 5. Registrar una cuenta nueva. Debe quedar con sesión iniciada y el rol Cliente.
