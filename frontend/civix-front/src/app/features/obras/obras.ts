@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
-import { AsyncPipe, CurrencyPipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService } from '../../core/services/auth.service';
@@ -15,7 +15,7 @@ import { Obra, ObraPayload, UsuarioOpcion } from './obra.model';
 
 @Component({
   selector: 'app-obras',
-  imports: [ReactiveFormsModule, CurrencyPipe, AsyncPipe, ImagenProtegidaPipe, AnilloProgreso],
+  imports: [ReactiveFormsModule, AsyncPipe, ImagenProtegidaPipe, AnilloProgreso],
   templateUrl: './obras.html',
   styleUrl: './obras.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,7 +97,6 @@ export class Obras implements OnInit {
     fechaFinEstimada: [''],
     estado: ['En planeación', Validators.required],
     presupuesto: [0, [Validators.required, Validators.min(0)]],
-    avance: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
     personal: [0, [Validators.required, Validators.min(0)]],
   });
 
@@ -152,7 +151,6 @@ export class Obras implements OnInit {
       fechaFinEstimada: '',
       estado: 'En planeación',
       presupuesto: 0,
-      avance: 0,
       personal: 0,
     });
     this.mostrarFormulario.set(true);
@@ -170,7 +168,6 @@ export class Obras implements OnInit {
       fechaFinEstimada: obra.fechaFinEstimada?.slice(0, 10) ?? '',
       estado: obra.estado,
       presupuesto: obra.presupuesto,
-      avance: obra.avance,
       personal: obra.personal,
     });
     this.mostrarFormulario.set(true);
@@ -226,7 +223,6 @@ export class Obras implements OnInit {
       fechaFinEstimada: value.fechaFinEstimada || null,
       estado: value.estado,
       presupuesto: value.presupuesto,
-      avance: value.avance,
       personal: value.personal,
     };
 
@@ -252,6 +248,24 @@ export class Obras implements OnInit {
         this.error.set(obtenerMensajeError(err, 'No se pudo guardar la obra.'));
       },
     });
+  }
+
+  /** Avance actual de la obra que se está editando (solo lectura; lo calcula el sistema). */
+  protected readonly avanceEnEdicion = computed(() => {
+    const id = this.editandoId();
+    return id === null ? 0 : (this.obras().find((o) => o.id === id)?.avance ?? 0);
+  });
+
+  /** Formato de pesos colombianos: $ 7.877.881 (punto de miles, sin decimales). */
+  private readonly formatoPesos = new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+
+  protected formatearPesos(valor: number | null | undefined): string {
+    return this.formatoPesos.format(valor ?? 0);
   }
 
   protected slug(estado: string): string {

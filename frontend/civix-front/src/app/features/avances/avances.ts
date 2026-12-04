@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AsyncPipe } from '@angular/common';
 
@@ -21,6 +30,8 @@ import { claseEstadoObra } from '../../core/utils/estados';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'cerrarVentanas()',
+    '(document:keydown.arrowleft)': 'teclaFlecha(-1)',
+    '(document:keydown.arrowright)': 'teclaFlecha(1)',
   },
 })
 export class Avances implements OnInit {
@@ -47,6 +58,16 @@ export class Avances implements OnInit {
   protected readonly guardando = signal(false);
 
   protected readonly claseEstadoObra = claseEstadoObra;
+
+  /** Visor de fotos: fotos del avance abierto y la que se está mostrando. */
+  protected readonly visor = signal<{ fotos: string[]; indice: number; titulo: string } | null>(null);
+  protected readonly fotoVisor = computed(() => {
+    const v = this.visor();
+    return v ? v.fotos[v.indice] : null;
+  });
+  private readonly botonCerrarVisor = viewChild<ElementRef<HTMLButtonElement>>('botonCerrar');
+  /** Elemento que abrió el visor, para devolverle el foco al cerrarlo. */
+  private disparadorVisor: HTMLElement | null = null;
 
   /** Obra elegida en el selector (para mostrar su estado y avance actual). */
   protected readonly obraActual = computed(() => {
@@ -230,9 +251,47 @@ export class Avances implements OnInit {
     });
   }
 
-  /** Escape cierra la ventana abierta (primero la confirmación, luego el formulario). */
+  // ---------- Visor de fotos ----------
+
+  /** Abre la foto en grande dentro de la misma página. */
+  protected abrirVisor(avance: Avance, indice: number, evento: Event): void {
+    this.disparadorVisor = evento.currentTarget as HTMLElement;
+    this.visor.set({
+      fotos: avance.imagenes,
+      indice,
+      titulo: `${this.nombreObra(avance.obraId)} · ${this.formatearFecha(avance.fecha)}`,
+    });
+    // Se enfoca el botón de cerrar para que el teclado quede dentro del visor.
+    setTimeout(() => this.botonCerrarVisor()?.nativeElement.focus());
+  }
+
+  protected cerrarVisor(): void {
+    this.visor.set(null);
+    this.disparadorVisor?.focus();
+    this.disparadorVisor = null;
+  }
+
+  /** Pasa a la foto anterior (-1) o siguiente (+1); al llegar al final vuelve a empezar. */
+  protected moverVisor(paso: number): void {
+    this.visor.update((v) => {
+      if (!v || v.fotos.length < 2) return v;
+      const total = v.fotos.length;
+      return { ...v, indice: (v.indice + paso + total) % total };
+    });
+  }
+
+  /** Flechas del teclado: solo actúan cuando el visor está abierto. */
+  protected teclaFlecha(paso: number): void {
+    if (this.visor()) {
+      this.moverVisor(paso);
+    }
+  }
+
+  /** Escape cierra la ventana abierta (visor, luego confirmación, luego formulario). */
   protected cerrarVentanas(): void {
-    if (this.avanceAEliminar()) {
+    if (this.visor()) {
+      this.cerrarVisor();
+    } else if (this.avanceAEliminar()) {
       this.avanceAEliminar.set(null);
     } else if (this.mostrarFormulario()) {
       this.cancelar();
