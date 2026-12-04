@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 
 import { AuthService } from '../../core/services/auth.service';
 import { claseEstadoObra, obraDetenida } from '../../core/utils/estados';
@@ -12,6 +19,16 @@ import { obtenerMensajeError } from '../../core/utils/http-error';
 import { ObrasService } from './obras.service';
 import { Obra, ObraPayload, UsuarioOpcion } from './obra.model';
 
+/**
+ * La fecha de fin estimada no puede ser anterior a la fecha de inicio
+ * (la API aplica la misma regla y la base de datos tiene CK_Obras_Fechas).
+ */
+const validarFechas: ValidatorFn = (grupo: AbstractControl): ValidationErrors | null => {
+  const inicio = grupo.get('fechaInicio')?.value as string;
+  const fin = grupo.get('fechaFinEstimada')?.value as string;
+  // Las fechas vienen como 'AAAA-MM-DD', así que se pueden comparar como texto
+  return inicio && fin && fin < inicio ? { fechasInvalidas: true } : null;
+};
 
 @Component({
   selector: 'app-obras',
@@ -39,6 +56,8 @@ export class Obras implements OnInit {
   protected readonly obras = signal<Obra[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Error devuelto por la API al guardar; se muestra dentro de la ventana del formulario. */
+  protected readonly errorFormulario = signal<string | null>(null);
   protected readonly editandoId = signal<number | null>(null);
   protected readonly mostrarFormulario = signal(false);
   protected readonly busqueda = signal('');
@@ -98,7 +117,7 @@ export class Obras implements OnInit {
     estado: ['En planeación', Validators.required],
     presupuesto: [0, [Validators.required, Validators.min(0)]],
     personal: [0, [Validators.required, Validators.min(0)]],
-  });
+  }, { validators: validarFechas });
 
   ngOnInit(): void {
     this.cargar();
@@ -153,6 +172,7 @@ export class Obras implements OnInit {
       presupuesto: 0,
       personal: 0,
     });
+    this.errorFormulario.set(null);
     this.mostrarFormulario.set(true);
   }
 
@@ -170,6 +190,7 @@ export class Obras implements OnInit {
       presupuesto: obra.presupuesto,
       personal: obra.personal,
     });
+    this.errorFormulario.set(null);
     this.mostrarFormulario.set(true);
   }
 
@@ -177,6 +198,12 @@ export class Obras implements OnInit {
   /** True cuando el campo no es válido y el usuario ya lo tocó (para mostrar el mensaje). */
   protected invalido(control: AbstractControl): boolean {
     return control.invalid && control.touched;
+  }
+
+  /** True cuando la fecha de fin es anterior a la de inicio y el usuario ya tocó la fecha de fin. */
+  protected fechasInvalidas(): boolean {
+    const fin = this.form.controls.fechaFinEstimada;
+    return this.form.hasError('fechasInvalidas') && (fin.touched || fin.dirty);
   }
 
   protected verDetalle(obra: Obra): void {
@@ -245,7 +272,8 @@ export class Obras implements OnInit {
       },
       error: (err: unknown) => {
         this.guardando.set(false);
-        this.error.set(obtenerMensajeError(err, 'No se pudo guardar la obra.'));
+        // Se muestra dentro de la ventana para que el usuario lo vea sin cerrarla
+        this.errorFormulario.set(obtenerMensajeError(err, 'No se pudo guardar la obra.'));
       },
     });
   }
