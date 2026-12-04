@@ -13,6 +13,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Plantillas de Pull Request y de issues (historia de usuario y defecto).
 - ADR-0002 (la aprobación de una cotización crea la obra) y ADR-0003 (fotografías de avances privadas).
 - Índice de evidencias en `docs/evidence`.
+- Catálogo de endpoints de la API en `docs/api` y diagrama fuente del modelo de datos en Mermaid
+  (`database/diagrams/modelo-datos.md`).
 
 ### Changed
 - README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación.

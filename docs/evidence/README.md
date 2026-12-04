@@ -17,3 +17,5 @@ Los PR conservan el código revisado, la aprobación de otro integrante y la fec
 | EV-010 | Seguridad de dependencias | `npm audit` y `dotnet list package --vulnerable` | PR #13, #18, #20, #21 | 1.0.0 | Juan David Londoño Goez |
 | EV-011 | Pruebas unitarias del frontend | Pruebas automatizadas (Vitest) | `frontend/civix-front/src/**/*.spec.ts` | 1.0.1 | Los tres integrantes |
 | EV-012 | Integración continua | Pipeline de GitHub Actions | `.github/workflows/ci.yml` | 1.0.1 | Fernando José Zapa Portillo |
+| EV-013 | Contrato de la API | Catálogo de endpoints y errores | `docs/api/README.md` | 1.0.1 | Juan David Londoño Goez |
+| EV-014 | Modelo de datos | Diagrama fuente en Mermaid | `database/diagrams/modelo-datos.md` | 1.0.1 | Juan David Londoño Goez |
