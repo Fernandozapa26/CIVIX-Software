@@ -1,8 +1,8 @@
 # Changelog
 
 Todos los cambios relevantes de CIVIX se registran en este archivo.
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
-[versionado semántico](https://semver.org/lang/es/). Entre paréntesis se indica el Pull Request (PR).
+El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el proyecto usa
+[versionado semántico](https://semver.org/). Entre paréntesis se indica el Pull Request (PR).
 
 ## [1.0.1] - 2026-12-04
 
