@@ -30,7 +30,6 @@ export interface ObraPayload {
   fechaFinEstimada: string | null;
   estado: string;
   presupuesto: number;
-  avance: number;
   personal: number;
   clienteId: number;
   responsableId: number;

@@ -112,7 +112,7 @@
             <dl class="project-card__figures">
               <div>
                 <dt>Presupuesto</dt>
-                <dd class="cx-num">{{ obra.presupuesto | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
+                <dd class="cx-num">{{ formatearPesos(obra.presupuesto) }}</dd>
               </div>
               <div>
                 <dt>Personal</dt>
@@ -306,17 +306,11 @@
               </div>
 
               <div>
-                <label for="obra-avance" class="form-label">Avance (%) *</label>
-                <input
-                  id="obra-avance"
-                  type="number"
-                  class="form-control"
-                  formControlName="avance"
-                  min="0"
-                  max="100"
-                  [class.is-invalid]="invalido(form.controls.avance)"
-                />
-                <div class="invalid-feedback">Debe estar entre 0 y 100.</div>
+                <span class="form-label d-block">Avance (%)</span>
+                <p class="obra-avance-auto">
+                  <strong class="cx-num">{{ avanceEnEdicion() }}%</strong>
+                  <span>Se calcula automáticamente con el último avance registrado.</span>
+                </p>
               </div>
 
               <div>
@@ -407,7 +401,7 @@
             </div>
             <div>
               <dt>Presupuesto</dt>
-              <dd>{{ obra.presupuesto | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
+              <dd>{{ formatearPesos(obra.presupuesto) }}</dd>
             </div>
             <div>
               <dt>Personal asignado</dt>

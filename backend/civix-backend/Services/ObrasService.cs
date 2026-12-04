@@ -217,7 +217,8 @@ namespace civix_backend.Services
             obra.FechaFinEstimada = dto.FechaFinEstimada?.Date;
             obra.Estado = dto.Estado.Trim();
             obra.Presupuesto = dto.Presupuesto;
-            obra.Avance = dto.Avance;
+            // El avance NO se toma del formulario: lo calcula AvancesController
+            // con el porcentaje del último avance registrado (RecalcularAvanceObra).
             obra.Personal = dto.Personal;
         }
 
