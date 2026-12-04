@@ -1,0 +1,56 @@
+# Changelog
+
+Todos los cambios relevantes de CIVIX se registran en este archivo.
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
+[versionado semántico](https://semver.org/lang/es/). Entre paréntesis se indica el Pull Request (PR).
+
+## [1.0.1] - 2026-12-04
+
+### Added
+- Licencia MIT (`LICENSE`), este `CHANGELOG.md` y política de seguridad (`SECURITY.md`).
+- Pipeline de integración continua en GitHub Actions: compilación del backend, instalación desde
+  lockfile, compilación y pruebas del frontend y auditoría de dependencias.
+- Plantillas de Pull Request y de issues (historia de usuario y defecto).
+- ADR-0002 (la aprobación de una cotización crea la obra) y ADR-0003 (fotografías de avances privadas).
+- Índice de evidencias en `docs/evidence`.
+
+### Changed
+- README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación.
+- ADR-0001 actualizado con las decisiones técnicas confirmadas.
+
+## [1.0.0] - 2026-12-04
+
+### Added
+- Estructura del frontend en Angular y de la API en ASP.NET Core; script inicial de la base de datos.
+- Autenticación con JWT, registro de usuarios y control de acceso por roles (#4).
+- Materiales: catálogo, materiales por obra con estados Pedido, En bodega y Retirado, y retiros parciales (#1, #5).
+- Obras y Avances con carga de fotografías; página pública (landing) (#6).
+- Cotizaciones: crear, editar, anular, aprobar con creación automática de la obra y generar PDF (#7).
+- Panel de inicio con resumen según el rol (#8).
+- Administración de usuarios, responsable de avances y portada de obras (#9).
+- Recuperación de contraseña por correo con enlace de 30 minutos (#11).
+- Estilo visual unificado, gráficas en el inicio y modo oscuro (#12).
+- Visor de fotografías y avance de la obra calculado automáticamente (#15).
+
+### Changed
+- Rediseño de la interfaz con sistema de diseño unificado (#9).
+- Formato de moneda colombiana (es-CO) en obras y cotizaciones (#15).
+
+### Removed
+- Tarjetas de cuentas de prueba en la pantalla de inicio de sesión (#16).
+
+### Fixed
+- Validación de cantidades de materiales independiente de la configuración regional (#5).
+- Acceso por obra según cliente e ingeniero responsable (#7).
+- Corrimiento de un día en las fechas de obras y avances (#6).
+- Títulos de las columnas numéricas del PDF de cotizaciones (#14).
+- La fecha de fin de una obra no puede ser anterior a la de inicio; errores de fotos visibles en el formulario (#16).
+
+### Security
+- Fotografías de avances servidas por un endpoint protegido y fuera de la carpeta pública (#10).
+- Actualización de jsPDF a 4.2.1 por vulnerabilidad crítica (#10).
+- Actualización de System.Security.Cryptography.Pkcs (#13).
+- Corrección de vulnerabilidades reportadas por `npm audit` y actualización de Angular 21.x (#18, #20, #21).
+
+[1.0.1]: https://github.com/Fernandozapa26/CIVIX-Software/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/Fernandozapa26/CIVIX-Software/releases/tag/v1.0.0
