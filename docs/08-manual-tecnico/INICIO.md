@@ -1,71 +1,110 @@
-# Inicio del desarrollo (Windows / PowerShell)
+# Instalación y ejecución local (Windows / PowerShell)
 
-## Requisitos
-- Git
-- Node.js compatible con la versión de Angular elegida
-- Angular CLI (`npm install -g @angular/cli`)
-- SDK .NET compatible con la versión acordada
-- SQL Server y SQL Server Management Studio (SSMS)
+Guía para dejar CIVIX funcionando en un equipo nuevo. El detalle de operación, respaldo y solución de
+problemas está en el *Manual Técnico y de Operación* (CIVIX-MT-01).
 
-## 1. Crear Angular usando el CLI oficial
-Desde la raíz `CIVIX`:
+## 1. Requisitos
 
-```powershell
-cd frontend
-# Antes, eliminar la carpeta civix-web que contiene solo marcadores .gitkeep
-# (guardar cualquier cambio real antes de borrarla).
-Remove-Item -Recurse -Force civix-web
-ng new civix-web --routing --style=scss --standalone --skip-git
-cd ..
-```
+| Software | Versión | Comprobar |
+|---|---|---|
+| Git | 2.40 o superior | `git --version` |
+| .NET SDK | 10.0.x | `dotnet --version` |
+| Node.js | `^20.19.0`, `^22.12.0` o `>=24.0.0` (recomendado 22 LTS) | `node --version` |
+| npm | 11 | `npm --version` |
+| SQL Server Express LocalDB | 2019 o superior | `sqllocaldb info` |
+| SSMS o sqlcmd | Cualquiera reciente | `sqlcmd -?` |
 
-El CLI creará los archivos reales (`angular.json`, `package.json`, etc.).
-Los directorios `features/`, `core/`, `shared/` y `layouts/` se encuentran
-como guía en `frontend/ESTRUCTURA.md`; créalos dentro de `frontend/civix-web/src/app/`
-cuando comience el desarrollo. No crear componentes vacíos innecesarios.
+Angular CLI **no** se instala de forma global: el proyecto trae la suya (`npm start` o `npx ng ...`).
 
-## 2. Crear solución ASP.NET Core
-Desde la raíz `CIVIX`:
+> No clones el proyecto dentro de una carpeta sincronizada por OneDrive: la sincronización de
+> `node_modules` vuelve lenta la instalación y puede bloquear archivos.
+
+## 2. Clonar
 
 ```powershell
-cd backend
-dotnet new sln -n CIVIX
-dotnet new webapi -n CIVIX.Api -o src/CIVIX.Api --use-controllers
-dotnet new classlib -n CIVIX.Application -o src/CIVIX.Application
-dotnet new classlib -n CIVIX.Domain -o src/CIVIX.Domain
-dotnet new classlib -n CIVIX.Infrastructure -o src/CIVIX.Infrastructure
-dotnet new xunit -n CIVIX.UnitTests -o tests/CIVIX.UnitTests
-dotnet new xunit -n CIVIX.IntegrationTests -o tests/CIVIX.IntegrationTests
-dotnet sln add src/CIVIX.Api src/CIVIX.Application src/CIVIX.Domain src/CIVIX.Infrastructure tests/CIVIX.UnitTests tests/CIVIX.IntegrationTests
-dotnet add src/CIVIX.Api reference src/CIVIX.Application src/CIVIX.Infrastructure
-dotnet add src/CIVIX.Application reference src/CIVIX.Domain
-dotnet add src/CIVIX.Infrastructure reference src/CIVIX.Application src/CIVIX.Domain
-dotnet add tests/CIVIX.UnitTests reference src/CIVIX.Application src/CIVIX.Domain
-dotnet add tests/CIVIX.IntegrationTests reference src/CIVIX.Api
-dotnet build
-cd ..
+git clone https://github.com/Fernandozapa26/CIVIX-Software.git
+cd CIVIX-Software
 ```
-
-> La extensión de solución (`.sln` o `.slnx`) depende de la versión del SDK.
-> No crearla manualmente: dejar que `dotnet new sln` la genere.
 
 ## 3. Base de datos
-Revisar `database/scripts/001_esquema_propuesto.sql` **antes de ejecutar**.
-Ese script es un borrador de diseño y **no es compatible directamente con
-ASP.NET Core Identity**. Si se usa Identity, las tablas de usuarios y roles
-deben generarse con sus migraciones de EF Core, y el esquema SQL debe ajustarse.
-No usar el script SQL y las migraciones para crear las mismas tablas dos veces.
 
-## 4. Ejecución
-Después de generar las aplicaciones:
 ```powershell
-cd backend/src/CIVIX.Api
-dotnet run
+sqllocaldb start MSSQLLocalDB
+cd database\scripts
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 001_creacion_inicial.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 002_datos_prueba_auth.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 004_materiales_estados_retiros.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 005_columnas_obras_avances.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 006_cotizaciones.sql
+cd ..\..
 ```
-En otra terminal:
+
+Comprobar que hay 11 tablas:
+
 ```powershell
-cd frontend/civix-web
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d CIVIX -Q "SELECT COUNT(*) FROM sys.tables"
+```
+
+Más detalles en [`database/README.md`](../../database/README.md).
+
+## 4. Configuración del backend
+
+Crear `backend/civix-backend/appsettings.Development.json` (Git lo ignora):
+
+```json
+{
+  "ConnectionStrings": {
+    "CivixConnection": "Server=(localdb)\\MSSQLLocalDB;Database=CIVIX;Trusted_Connection=True;TrustServerCertificate=True;"
+  },
+  "Jwt": { "Key": "<clave-aleatoria-de-al-menos-32-caracteres>" },
+  "Smtp": {
+    "Host": "smtp.gmail.com",
+    "Puerto": 587,
+    "UsarSsl": true,
+    "Usuario": "<cuenta>@gmail.com",
+    "Password": "<contraseña-de-aplicación>",
+    "Remitente": "<cuenta>@gmail.com"
+  }
+}
+```
+
+- `Jwt:Key`: si falta, en desarrollo la API usa una clave temporal y los usuarios deben volver a iniciar
+  sesión cada vez que se reinicia. Para generar una:
+  `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])`
+- `Smtp`: opcional. Sin `Host`, el enlace de recuperación de contraseña se muestra en la consola de la API.
+  Con Gmail, `Password` debe ser una **contraseña de aplicación**.
+
+La lista completa de variables está en [`.env.example`](../../.env.example).
+
+## 5. Ejecutar
+
+Terminal 1 — API (`http://localhost:5067`):
+
+```powershell
+cd backend\civix-backend
+dotnet run --launch-profile http
+```
+
+Terminal 2 — frontend (`http://localhost:4200`):
+
+```powershell
+cd frontend\civix-front
+npm ci
 npm start
 ```
-La integración HTTP, CORS, autenticación y la conexión SQL se configuran
-posteriormente; esta plantilla no afirma que ya estén implementadas.
+
+## 6. Verificar
+
+1. `Invoke-RestMethod http://localhost:5067/WeatherForecast/hola` responde *Hola mundo desde CIVIX*.
+2. En `http://localhost:4200` iniciar sesión con `admin@civix.co` / `Admin123`.
+3. El panel de Inicio carga sus indicadores (la API llega a la base de datos).
+
+## Problemas frecuentes
+
+| Síntoma | Solución |
+|---|---|
+| `ng` no se reconoce | Usar `npm start` o `npx ng serve`. |
+| La API no conecta con la base | `sqllocaldb start MSSQLLocalDB` y revisar `CivixConnection`. |
+| Error 401 después de reiniciar la API | Configurar `Jwt:Key` en `appsettings.Development.json`. |
+| El puerto 5067 o 4200 está ocupado | `netstat -ano \| findstr :5067` y cerrar el proceso. |
+| No llega el correo de recuperación | Revisar la contraseña de aplicación de Gmail y el puerto 587. |

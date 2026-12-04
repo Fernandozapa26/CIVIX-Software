@@ -1,15 +1,18 @@
 USE [master]
 GO
-/****** Object:  Database [CIVIX]    Script Date: 23/10/2026 6:51:50 ******/
+/*
+CIVIX - 001: Creación inicial de la base de datos (10 tablas, llaves, restricciones y roles)
+Orden de ejecución: 001 -> 002 -> 004 -> 005 -> 006 (ver database/README.md).
+Requisitos: SQL Server 2019 o superior, incluido Express LocalDB.
+- La base se crea en la carpeta de datos predeterminada de la instancia (sin rutas fijas).
+- El nivel de compatibilidad se ajusta a la versión del motor (150, 160 o 170).
+*/
 CREATE DATABASE [CIVIX]
- CONTAINMENT = NONE
- ON  PRIMARY 
-( NAME = N'CIVIX', FILENAME = N'C:\Users\juang\CIVIX.mdf' , SIZE = 8192KB , MAXSIZE = UNLIMITED, FILEGROWTH = 65536KB )
- LOG ON 
-( NAME = N'CIVIX_log', FILENAME = N'C:\Users\juang\CIVIX_log.ldf' , SIZE = 8192KB , MAXSIZE = 2048GB , FILEGROWTH = 65536KB )
- WITH CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = OFF
 GO
-ALTER DATABASE [CIVIX] SET COMPATIBILITY_LEVEL = 170
+DECLARE @version int = CONVERT(int, SERVERPROPERTY('ProductMajorVersion'));
+DECLARE @nivel int = CASE WHEN @version >= 17 THEN 170 ELSE @version * 10 END;
+DECLARE @sql nvarchar(200) = N'ALTER DATABASE [CIVIX] SET COMPATIBILITY_LEVEL = ' + CONVERT(nvarchar(3), @nivel);
+EXEC (@sql);
 GO
 IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
 begin
@@ -74,7 +77,9 @@ ALTER DATABASE [CIVIX] SET TARGET_RECOVERY_TIME = 60 SECONDS
 GO
 ALTER DATABASE [CIVIX] SET DELAYED_DURABILITY = DISABLED 
 GO
-ALTER DATABASE [CIVIX] SET OPTIMIZED_LOCKING = OFF 
+-- OPTIMIZED_LOCKING solo existe desde SQL Server 2025 (versión 17).
+IF CONVERT(int, SERVERPROPERTY('ProductMajorVersion')) >= 17
+    EXEC (N'ALTER DATABASE [CIVIX] SET OPTIMIZED_LOCKING = OFF');
 GO
 ALTER DATABASE [CIVIX] SET ACCELERATED_DATABASE_RECOVERY = OFF  
 GO
