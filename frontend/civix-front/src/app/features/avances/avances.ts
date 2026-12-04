@@ -22,6 +22,9 @@ import { obtenerMensajeError } from '../../core/utils/http-error';
 import { claseEstadoObra } from '../../core/utils/estados';
 
 
+/** Tamaño máximo de cada foto (igual que ImagenesAvanceService en la API). */
+const TAMANO_MAXIMO_FOTO = 5 * 1024 * 1024;
+
 @Component({
   selector: 'app-avances',
   imports: [ReactiveFormsModule, AsyncPipe, ImagenProtegidaPipe],
@@ -47,6 +50,9 @@ export class Avances implements OnInit {
   protected readonly obras = signal<Obra[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Errores dentro de la ventana del formulario (fotos rechazadas o fallo al guardar). */
+  protected readonly errorFotos = signal<string | null>(null);
+  protected readonly errorFormulario = signal<string | null>(null);
   protected readonly editandoId = signal<number | null>(null);
   protected readonly mostrarFormulario = signal(false);
   protected readonly obraSeleccionada = signal<number | null>(null);
@@ -144,6 +150,7 @@ export class Avances implements OnInit {
       descripcion: '',
       porcentajeAvance: 0,
     });
+    this.limpiarErroresFormulario();
     this.mostrarFormulario.set(true);
   }
 
@@ -156,7 +163,13 @@ export class Avances implements OnInit {
       descripcion: avance.descripcion,
       porcentajeAvance: avance.porcentajeAvance ?? 0,
     });
+    this.limpiarErroresFormulario();
     this.mostrarFormulario.set(true);
+  }
+
+  private limpiarErroresFormulario(): void {
+    this.errorFotos.set(null);
+    this.errorFormulario.set(null);
   }
 
   protected cancelar(): void {
@@ -169,6 +182,18 @@ export class Avances implements OnInit {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
     const files = Array.from(input.files);
+    // Se limpia para poder volver a elegir el mismo archivo después de un error
+    input.value = '';
+    this.errorFotos.set(null);
+
+    // La API rechaza imágenes de más de 5 MB; se avisa antes de subirlas.
+    const grandes = files.filter((f) => f.size > TAMANO_MAXIMO_FOTO);
+    if (grandes.length > 0) {
+      const nombres = grandes.map((f) => f.name).join(', ');
+      this.errorFotos.set(`La imagen supera el tamaño máximo de 5 MB: ${nombres}.`);
+      return;
+    }
+
     this.subiendo.set(true);
     const uploads = files.map((f) => firstValueFrom(this.service.subirImagen(f)));
     Promise.all(uploads)
@@ -179,7 +204,8 @@ export class Avances implements OnInit {
       })
       .catch((error: unknown) => {
         // La API explica el motivo (formato, tamaño, archivo que no es imagen...).
-        this.error.set(obtenerMensajeError(error, 'No se pudieron subir algunas imágenes.'));
+        // Se muestra dentro de la ventana, junto al selector de fotos.
+        this.errorFotos.set(obtenerMensajeError(error, 'No se pudieron subir algunas imágenes.'));
         this.subiendo.set(false);
       });
   }
@@ -220,9 +246,9 @@ export class Avances implements OnInit {
         this.imagenes.set([]);
         this.cargar();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.guardando.set(false);
-        this.error.set('No se pudo guardar el avance.');
+        this.errorFormulario.set(obtenerMensajeError(err, 'No se pudo guardar el avance.'));
       },
     });
   }
