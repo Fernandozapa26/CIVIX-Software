@@ -1,108 +1,136 @@
-# CIVIX — Estructura oficial inicial (v3)
+# CIVIX — Sistema Inteligente para Gestión y Control de Obras de Construcción
 
-Repositorio base para el MVP de CIVIX: Usuarios y seguridad, Obras, Materiales, Cotizaciones y Avances.
+Aplicación web para gestionar obras de construcción: usuarios y roles, obras, avances con fotos,
+materiales por obra y cotizaciones con PDF. Proyecto formativo del programa Tecnología en Análisis y
+Desarrollo de Software (ADSO) del SENA – CTMA, Regional Antioquia.
 
-**Tecnologías previstas:** Angular + TypeScript, ASP.NET Core Web API (C#), SQL Server, Git/GitHub.
+**Versión:** 1.0.0 · **Rama de entrega:** `main`
 
-## Qué incluye
-- Árbol de carpetas completo para frontend y backend por capas, con `.gitkeep` para que GitHub conserve las carpetas vacías.
-- Script SQL preliminar en `database/scripts/001_esquema_propuesto.sql` (10 tablas, pendiente de aprobación).
-- Documentación y plantillas de colaboración.
+## Tecnologías
 
-## Qué NO incluye todavía
-No contiene una aplicación Angular ni una API .NET compilables. **No se inventaron** archivos como `angular.json`, `package.json`, `.csproj`, `CIVIX.slnx`, `Program.cs`, `appsettings.json`, `CivixDbContext.cs` ni workflows funcionales. Se generan al inicializar los proyectos y elegir versiones.
+| Capa | Tecnología |
+|---|---|
+| Frontend | Angular 21 (standalone, signals), TypeScript 5.9, Bootstrap 5.3, jsPDF 4.2 |
+| Backend | ASP.NET Core Web API (.NET 10), Entity Framework Core 10, JWT |
+| Base de datos | SQL Server 2019 o superior (en desarrollo: Express LocalDB) |
 
-## Inicialización correcta
-1. Antes de crear los proyectos, revisar `docs/08-manual-tecnico/INICIO.md`.
-2. **Angular:** la carpeta `frontend/civix-web` ya existe con marcadores `.gitkeep`; para ejecutar `ng new civix-web --routing --style=scss --standalone --skip-git` desde `frontend`, eliminar primero esa carpeta de marcadores o generar en un directorio temporal y trasladar los archivos. No sobrescribir a ciegas.
-3. **.NET:** crear solución y proyectos con los comandos indicados en la guía; los directorios vacíos existentes pueden requerir retirar `.gitkeep` antes de ejecutar `dotnet new` o usar `--force` solo tras verificar que no hay código.
-4. **SQL Server:** no ejecutar simultáneamente el script de creación manual y migraciones EF Core para las mismas tablas. Si se usa ASP.NET Core Identity, adaptar el esquema de seguridad.
-5. Registrar versiones, autenticación, librería PDF y demás decisiones en `docs/adr/0001-decisiones-iniciales.md`.
+## Módulos y roles
 
-## Roles propuestos
-- Fernando: Obras, Avances, coordinación e integración.
-- Londoño: Usuarios, seguridad, arquitectura y coordinación de datos.
-- Paniagua: Materiales, Cotizaciones y UX/UI.
-Todos participan en frontend, backend, pruebas y revisiones.
+- **Usuarios y seguridad:** inicio de sesión, registro, recuperación de contraseña por correo y administración de usuarios.
+- **Obras:** obras con cliente, ingeniero responsable, fechas y presupuesto.
+- **Avances:** registro de avances con fotos privadas.
+- **Materiales:** catálogo, materiales por obra (Pedido, En bodega, Retirado) y retiros.
+- **Cotizaciones:** cotizaciones con ítems, PDF y aprobación que crea la obra automáticamente.
+- **Inicio:** panel con indicadores y gráficas según el rol.
 
-## 📁 Estructura del Repositorio
+Roles: **Administrador** (todo), **Ingeniero** (gestión de sus obras y cotizaciones) y **Cliente** (consulta de sus obras).
+
+## Requisitos
+
+- Git
+- .NET SDK 10
+- Node.js `^20.19.0 || ^22.12.0 || >=24.0.0` (recomendado 22 LTS) y npm 11
+- SQL Server Express LocalDB (o SQL Server 2019+) y SSMS o `sqlcmd`
+
+No hace falta instalar Angular CLI de forma global: se usa la del proyecto con `npm start` o `npx ng`.
+
+## Inicio rápido (Windows / PowerShell)
+
+1. **Clonar**
+
+   ```powershell
+   git clone https://github.com/Fernandozapa26/CIVIX-Software.git
+   cd CIVIX-Software
+   ```
+
+2. **Base de datos:** ejecutar los scripts en este orden (ver [`database/README.md`](database/README.md)):
+
+   ```powershell
+   cd database\scripts
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i 001_creacion_inicial.sql
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i 002_datos_prueba_auth.sql
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i 004_materiales_estados_retiros.sql
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i 005_columnas_obras_avances.sql
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i 006_cotizaciones.sql
+   cd ..\..
+   ```
+
+3. **Configuración del backend:** crear `backend/civix-backend/appsettings.Development.json`
+   (está en `.gitignore`; nunca se sube al repositorio):
+
+   ```json
+   {
+     "ConnectionStrings": {
+       "CivixConnection": "Server=(localdb)\\MSSQLLocalDB;Database=CIVIX;Trusted_Connection=True;TrustServerCertificate=True;"
+     },
+     "Jwt": { "Key": "<clave-aleatoria-de-al-menos-32-caracteres>" }
+   }
+   ```
+
+   Para enviar el correo de recuperación de contraseña se agrega la sección `Smtp`
+   (ver [`.env.example`](.env.example)). Sin ella, en desarrollo el enlace se muestra en la consola de la API.
+
+4. **Backend** (terminal 1):
+
+   ```powershell
+   cd backend\civix-backend
+   dotnet run --launch-profile http
+   ```
+
+   La API queda en `http://localhost:5067`.
+
+5. **Frontend** (terminal 2):
+
+   ```powershell
+   cd frontend\civix-front
+   npm ci
+   npm start
+   ```
+
+   Abrir `http://localhost:4200`.
+
+6. **Cuentas de prueba** (creadas por `002_datos_prueba_auth.sql`, solo para desarrollo):
+
+   | Rol | Correo | Contraseña |
+   |---|---|---|
+   | Administrador | admin@civix.co | Admin123 |
+   | Ingeniero | ingeniero@civix.co | Ingeniero123 |
+   | Cliente | cliente@civix.co | Cliente123 |
+
+## Comandos útiles
+
+| Acción | Carpeta | Comando |
+|---|---|---|
+| Compilar el backend | `backend/civix-backend` | `dotnet build` |
+| Compilar el frontend | `frontend/civix-front` | `npm run build` |
+| Pruebas unitarias del frontend | `frontend/civix-front` | `npm test` |
+| Auditar dependencias | ambas | `npm audit` · `dotnet list package --vulnerable --include-transitive` |
+
+## Estructura del repositorio
 
 ```text
-CIVIX/
-│
-├── .editorconfig
-├── .env.example
-├── .gitattributes
-├── .gitignore
-├── CONTRIBUTING.md
-├── README.md
-│
-+---backend
-│   └── civix-backend
-│       ├── appsettings.json
-│       ├── civix-backend.csproj
-│       ├── civix-backend.http
-│       ├── civix-backend.slnx
-│       ├── Program.cs
-│       ├── WeatherForecast.cs
-│       ├── Controllers/
-│       │   ├── CotizacionesController.cs
-│       │   ├── MaterialesController.cs
-│       │   └── WeatherForecastController.cs
-│       ├── Data/
-│       │   └── CivixDbContext.cs
-│       ├── DTOs/
-│       │   └── Materiales/
-│       │       └── MaterialesDTO.cs
-│       ├── Models/
-│       │   └── Material.cs
-│       ├── Properties/
-│       │   └── launchSettings.json
-│       └── Services/
-│           └── MaterialesService.cs
-│
-+---database
-│   ├── README.md
-│   ├── diagrams/
-│   └── scripts/
-│       ├── 001_creacion_inicial.sql
-│       └── 001_esquema_propuesto.sql
-│
-+---docs
-│   ├── 01-formulacion/
-│   ├── 02-gestion-proyecto/
-│   ├── 03-requisitos/
-│   ├── 04-backlog/
-│   ├── 05-diseno-ux-ui/
-│   ├── 06-arquitectura-datos/
-│   ├── 07-pruebas-calidad/
-│   ├── 08-manual-tecnico/
-│   ├── 09-manual-usuario/
-│   ├── 10-cierre-entrega/
-│   ├── adr/
-│   │   └── 0001-decisiones-iniciales.md
-│   └── api/
-│
-+---frontend
-│   └── civix-front
-│       ├── angular.json
-│       ├── package.json
-│       ├── tsconfig.json
-│       ├── public/
-│       └── src/
-│           ├── index.html
-│           ├── main.ts
-│           ├── styles.scss
-│           └── app/
-│               ├── app.config.ts
-│               ├── app.routes.ts
-│               ├── app.ts
-│               ├── features/
-│               │   ├── cotizaciones/
-│               │   └── materiales/
-│               └── layouts/
-│                   └── main-layout/
-│
-└── infra
-    ├── README.md
-    └── docker/
+CIVIX-Software/
+├── backend/civix-backend/    API REST: Controllers, Services, Data (EF Core), Models, DTOs, Configuration
+├── database/
+│   ├── README.md             Orden de ejecución de los scripts
+│   └── scripts/              001 a 006 (historico/ guarda versiones antiguas que no se ejecutan)
+├── docs/                     Documentación por fases; manual técnico por módulo en docs/08-manual-tecnico
+├── frontend/civix-front/     SPA Angular: core, features, layouts, shared
+└── infra/                    Reservado para contenedores (vacío en la v1.0)
+```
+
+## Documentación
+
+- Guía de instalación detallada: [`docs/08-manual-tecnico/INICIO.md`](docs/08-manual-tecnico/INICIO.md)
+- Módulos: [Autenticación](docs/08-manual-tecnico/MODULO-AUTENTICACION.md) ·
+  [Materiales](docs/08-manual-tecnico/MODULO-MATERIALES.md) ·
+  [Cotizaciones](docs/08-manual-tecnico/MODULO-COTIZACIONES.md) ·
+  [Inicio](docs/08-manual-tecnico/MODULO-INICIO.md)
+- Decisiones técnicas: [`docs/adr`](docs/adr)
+- Convenciones de colaboración: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+
+## Equipo
+
+- **Fernando José Zapa Portillo:** Obras, Avances, coordinación e integración.
+- **Juan David Londoño Goez:** Usuarios, seguridad, arquitectura y datos.
+- **Juan Daniel Paniagua Tapias:** Materiales, Cotizaciones y UX/UI.
