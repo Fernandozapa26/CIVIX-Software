@@ -180,6 +180,10 @@
         </header>
 
         <div class="cx-modal__body">
+          @if (errorFormulario()) {
+            <div class="alert alert-danger" role="alert">{{ errorFormulario() }}</div>
+          }
+
           <fieldset class="cx-modal__section">
             <legend class="cx-modal__section-title">Obra y fecha</legend>
             <div class="cx-form-grid">
@@ -258,6 +262,12 @@
                 (change)="onFilesSelected($event)"
               />
             </label>
+
+            @if (errorFotos()) {
+              <div class="alert alert-danger mt-3 mb-0" role="alert">
+                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ errorFotos() }}
+              </div>
+            }
 
             @if (subiendo()) {
               <p class="upload__status" role="status">

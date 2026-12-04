@@ -179,6 +179,10 @@
         </header>
 
         <div class="cx-modal__body">
+          @if (errorFormulario()) {
+            <div class="alert alert-danger" role="alert">{{ errorFormulario() }}</div>
+          }
+
           <fieldset class="cx-modal__section">
             <legend class="cx-modal__section-title">Información general</legend>
             <div class="cx-form-grid">
@@ -273,7 +277,18 @@
 
               <div>
                 <label for="obra-fin" class="form-label">Fecha de fin estimada</label>
-                <input id="obra-fin" type="date" class="form-control" formControlName="fechaFinEstimada" />
+                <input
+                  id="obra-fin"
+                  type="date"
+                  class="form-control"
+                  formControlName="fechaFinEstimada"
+                  [class.is-invalid]="fechasInvalidas()"
+                  [attr.aria-invalid]="fechasInvalidas()"
+                  aria-describedby="obra-fin-error"
+                />
+                <div class="invalid-feedback" id="obra-fin-error">
+                  La fecha de fin no puede ser anterior a la fecha de inicio.
+                </div>
               </div>
 
               <div>
