@@ -8,8 +8,8 @@ using civix_backend.Models;
 namespace civix_backend.Tests.Infraestructura
 {
     /// <summary>
-    /// Contexto de pruebas: el mismo modelo de CIVIX, con los dos fragmentos de SQL propios de
-    /// SQL Server reemplazados por su equivalente en SQLite (SYSDATETIME y CONVERT).
+    /// Contexto de pruebas: el mismo modelo de CIVIX, con los fragmentos propios de SQL Server
+    /// reemplazados por su equivalente en SQLite (SYSDATETIME, CONVERT y nvarchar(max)).
     /// El código de producción no cambia.
     /// </summary>
     public sealed class ContextoPrueba : CivixDbContext
@@ -29,6 +29,12 @@ namespace civix_backend.Tests.Infraestructura
                     if (propiedad.GetDefaultValueSql() == "SYSDATETIME()")
                     {
                         propiedad.SetDefaultValueSql("CURRENT_TIMESTAMP");
+                    }
+
+                    if (propiedad.GetColumnType()?.Contains("(max)", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        // nvarchar(max) / varbinary(max) no existen en SQLite.
+                        propiedad.SetColumnType("TEXT");
                     }
 
                     if (propiedad.GetComputedColumnSql() is not null)
