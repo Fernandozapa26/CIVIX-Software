@@ -104,6 +104,7 @@ No hace falta instalar Angular CLI de forma global: se usa la del proyecto con `
 | Compilar el backend | `backend/civix-backend` | `dotnet build` |
 | Compilar el frontend | `frontend/civix-front` | `npm run build` |
 | Pruebas unitarias del frontend | `frontend/civix-front` | `npm test -- --watch=false` |
+| Pruebas del backend (xUnit) | `backend/civix-backend.Tests` | `dotnet test` |
 | Auditar dependencias | ambas | `npm audit` · `dotnet list package --vulnerable --include-transitive` |
 
 ## Estructura del repositorio

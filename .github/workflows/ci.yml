@@ -25,6 +25,8 @@ jobs:
         run: dotnet restore
       - name: Compilar
         run: dotnet build --no-restore --configuration Release
+      - name: Pruebas unitarias e integración (xUnit + SQLite en memoria)
+        run: dotnet test ../civix-backend.Tests/civix-backend.Tests.csproj --configuration Release --logger "console;verbosity=normal"
       - name: Auditar paquetes vulnerables
         run: dotnet list package --vulnerable --include-transitive
 
