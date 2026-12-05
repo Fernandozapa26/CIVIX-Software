@@ -4,29 +4,28 @@ Todos los cambios relevantes de CIVIX se registran en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/). Entre paréntesis se indica el Pull Request (PR).
 
-## [Unreleased]
-
-### Added
-- Pruebas automatizadas del backend (`backend/civix-backend.Tests`, xUnit con SQLite en memoria):
-  cotizaciones y su aprobación, obras y acceso por obra, materiales y retiros de bodega,
-  autenticación y hash de contraseñas, administración de usuarios y roles exigidos por los controladores.
-- Paso `dotnet test` en el pipeline de integración continua.
-
 ## [1.0.1] - 2026-12-04
 
 ### Added
-- Licencia MIT (`LICENSE`), este `CHANGELOG.md` y política de seguridad (`SECURITY.md`).
+- Licencia MIT (`LICENSE`), este `CHANGELOG.md` y política de seguridad (`SECURITY.md`) (#23).
 - Pipeline de integración continua en GitHub Actions: compilación del backend, instalación desde
-  lockfile, compilación y pruebas del frontend y auditoría de dependencias.
-- Plantillas de Pull Request y de issues (historia de usuario y defecto).
-- ADR-0002 (la aprobación de una cotización crea la obra) y ADR-0003 (fotografías de avances privadas).
-- Índice de evidencias en `docs/evidence`.
+  lockfile, compilación y pruebas del frontend y auditoría de dependencias (#23).
+- Plantillas de Pull Request y de issues (historia de usuario y defecto) (#23).
+- ADR-0002 (la aprobación de una cotización crea la obra) y ADR-0003 (fotografías de avances privadas) (#23).
+- Índice de evidencias en `docs/evidence` (#23).
 - Catálogo de endpoints de la API en `docs/api` y diagrama fuente del modelo de datos en Mermaid
-  (`database/diagrams/modelo-datos.md`).
+  (`database/diagrams/modelo-datos.md`) (#23).
+- Pruebas automatizadas del backend (`backend/civix-backend.Tests`, xUnit con SQLite en memoria):
+  cotizaciones y su aprobación, obras y acceso por obra, materiales y retiros de bodega,
+  autenticación y hash de contraseñas, administración de usuarios y roles exigidos por los controladores (#24).
+- Paso `dotnet test` en el pipeline de integración continua (#24).
 
 ### Changed
-- README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación.
-- ADR-0001 actualizado con las decisiones técnicas confirmadas.
+- README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación (#23).
+- ADR-0001 actualizado con las decisiones técnicas confirmadas (#23).
+
+### Fixed
+- Contraste del texto secundario en los temas claro y oscuro, con relación mínima de 4,5:1 (WCAG AA) (#22).
 
 ## [1.0.0] - 2026-12-04
 

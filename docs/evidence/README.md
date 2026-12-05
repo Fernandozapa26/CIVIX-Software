@@ -15,7 +15,8 @@ Los PR conservan el código revisado, la aprobación de otro integrante y la fec
 | EV-008 | Recuperación de contraseña | Código revisado y enlace de 30 minutos | PR #11 | 1.0.0 | Juan David Londoño Goez |
 | EV-009 | Corrección de hallazgos de pruebas | Código revisado | PR #13, #15, #16 | 1.0.0 | Los tres integrantes |
 | EV-010 | Seguridad de dependencias | `npm audit` y `dotnet list package --vulnerable` | PR #13, #18, #20, #21 | 1.0.0 | Juan David Londoño Goez |
-| EV-011 | Pruebas unitarias del frontend | Pruebas automatizadas (Vitest) | `frontend/civix-front/src/**/*.spec.ts` | 1.0.1 | Los tres integrantes |
+| EV-011 | Pruebas automatizadas del frontend y del backend | Vitest y 34 pruebas xUnit con SQLite en memoria, ejecutadas en el pipeline | `frontend/civix-front/src/**/*.spec.ts` · `backend/civix-backend.Tests` (PR #24) | 1.0.1 | Los tres integrantes |
 | EV-012 | Integración continua | Pipeline de GitHub Actions | `.github/workflows/ci.yml` | 1.0.1 | Fernando José Zapa Portillo |
 | EV-013 | Contrato de la API | Catálogo de endpoints y errores | `docs/api/README.md` | 1.0.1 | Juan David Londoño Goez |
 | EV-014 | Modelo de datos | Diagrama fuente en Mermaid | `database/diagrams/modelo-datos.md` | 1.0.1 | Juan David Londoño Goez |
+| EV-015 | Hallazgo ACC-001 de accesibilidad | Contraste AA (4,5:1) del texto secundario | PR #22 | 1.0.1 | Juan Daniel Paniagua Tapias |
