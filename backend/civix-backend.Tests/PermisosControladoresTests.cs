@@ -1,0 +1,54 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
+using civix_backend.Controllers;
+using civix_backend.Models;
+
+namespace civix_backend.Tests
+{
+    /// <summary>
+    /// RF-002 y RN-011: los roles que exige cada controlador (CP-007, CP-008 y CP-018).
+    /// Si alguien quita o cambia un [Authorize], estas pruebas fallan.
+    /// </summary>
+    public class PermisosControladoresTests
+    {
+        private static string? RolesDe(MemberInfo miembro) =>
+            miembro.GetCustomAttributes<AuthorizeAttribute>(inherit: true).SingleOrDefault()?.Roles;
+
+        [Theory]
+        [InlineData(nameof(CotizacionesController.Aprobar))]
+        [InlineData(nameof(CotizacionesController.Rechazar))]
+        public void SoloElAdministradorApruebaORechazaCotizaciones(string accion)
+        {
+            var metodo = typeof(CotizacionesController).GetMethod(accion)!;
+
+            Assert.Equal(RolesSistema.Administrador, RolesDe(metodo));
+        }
+
+        [Fact]
+        public void CotizacionesEsSoloParaAdministradorEIngeniero()
+        {
+            Assert.Equal(RolesSistema.Gestion, RolesDe(typeof(CotizacionesController)));
+        }
+
+        [Fact]
+        public void UsuariosEsSoloParaElAdministrador()
+        {
+            Assert.Equal(RolesSistema.Administrador, RolesDe(typeof(UsuariosController)));
+        }
+
+        [Fact]
+        public void TodosLosControladoresDeNegocioExigenAutenticacion()
+        {
+            // Los únicos controladores públicos son el de autenticación y el de ejemplo de la plantilla.
+            var publicos = new[] { "AuthController", "WeatherForecastController" };
+
+            var sinAutorizacion = typeof(CotizacionesController).Assembly.GetTypes()
+                .Where(t => t.Name.EndsWith("Controller") && !t.IsAbstract && !publicos.Contains(t.Name))
+                .Where(t => !t.GetCustomAttributes<AuthorizeAttribute>(inherit: true).Any())
+                .Select(t => t.Name)
+                .ToList();
+
+            Assert.Empty(sinAutorizacion);
+        }
+    }
+}

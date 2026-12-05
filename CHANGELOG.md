@@ -4,6 +4,14 @@ Todos los cambios relevantes de CIVIX se registran en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/). Entre paréntesis se indica el Pull Request (PR).
 
+## [Unreleased]
+
+### Added
+- Pruebas automatizadas del backend (`backend/civix-backend.Tests`, xUnit con SQLite en memoria):
+  cotizaciones y su aprobación, obras y acceso por obra, materiales y retiros de bodega,
+  autenticación y hash de contraseñas, administración de usuarios y roles exigidos por los controladores.
+- Paso `dotnet test` en el pipeline de integración continua.
+
 ## [1.0.1] - 2026-12-04
 
 ### Added
