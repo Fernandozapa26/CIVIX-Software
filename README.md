@@ -4,7 +4,7 @@ Aplicación web para gestionar obras de construcción: usuarios y roles, obras, 
 materiales por obra y cotizaciones con PDF. Proyecto formativo del programa Tecnología en Análisis y
 Desarrollo de Software (ADSO) del SENA – CTMA, Regional Antioquia.
 
-**Versión:** 1.0.0 · **Rama de entrega:** `main`
+**Versión:** 1.0.1 · **Rama de entrega:** `main` · **Etiqueta final:** `v1.0.1`
 
 ## Tecnologías
 
@@ -103,7 +103,7 @@ No hace falta instalar Angular CLI de forma global: se usa la del proyecto con `
 |---|---|---|
 | Compilar el backend | `backend/civix-backend` | `dotnet build` |
 | Compilar el frontend | `frontend/civix-front` | `npm run build` |
-| Pruebas unitarias del frontend | `frontend/civix-front` | `npm test` |
+| Pruebas unitarias del frontend | `frontend/civix-front` | `npm test -- --watch=false` |
 | Auditar dependencias | ambas | `npm audit` · `dotnet list package --vulnerable --include-transitive` |
 
 ## Estructura del repositorio
@@ -116,7 +116,10 @@ CIVIX-Software/
 │   └── scripts/              001 a 006 (historico/ guarda versiones antiguas que no se ejecutan)
 ├── docs/                     Documentación por fases; manual técnico por módulo en docs/08-manual-tecnico
 ├── frontend/civix-front/     SPA Angular: core, features, layouts, shared
-└── infra/                    Reservado para contenedores (vacío en la v1.0)
+├── infra/                    Reservado para contenedores (vacío en la v1.0)
+├── .github/                  Pipeline de CI y plantillas de Pull Request e issues
+├── CHANGELOG.md · LICENSE · SECURITY.md · CONTRIBUTING.md
+└── .env.example              Variables de configuración con valores ficticios
 ```
 
 ## Documentación
@@ -128,9 +131,20 @@ CIVIX-Software/
   [Inicio](docs/08-manual-tecnico/MODULO-INICIO.md)
 - Decisiones técnicas: [`docs/adr`](docs/adr)
 - Convenciones de colaboración: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Historial de versiones: [`CHANGELOG.md`](CHANGELOG.md)
+- Índice de evidencias: [`docs/evidence`](docs/evidence/README.md)
+- Reporte de vulnerabilidades: [`SECURITY.md`](SECURITY.md)
 
 ## Equipo
 
-- **Fernando José Zapa Portillo:** Obras, Avances, coordinación e integración.
-- **Juan David Londoño Goez:** Usuarios, seguridad, arquitectura y datos.
-- **Juan Daniel Paniagua Tapias:** Materiales, Cotizaciones y UX/UI.
+| Integrante | Responsabilidades en el código |
+|---|---|
+| **Fernando José Zapa Portillo** | Coordinación, integración y revisión de Pull Requests; módulos de Materiales (catálogo, estados y retiros), Cotizaciones (PDF y aprobación que crea la obra) e Inicio. |
+| **Juan David Londoño Goez** | Base de datos; autenticación (login, registro, JWT y roles), administración de usuarios y recuperación de contraseña; sistema de diseño, gráficas y modo oscuro; actualización de dependencias. |
+| **Juan Daniel Paniagua Tapias** | Módulos de Obras y Avances con fotografías protegidas y visor; página pública (landing). |
+
+El detalle de cada aporte se puede verificar en el historial de commits y Pull Requests.
+
+## Licencia
+
+Distribuido bajo la licencia MIT. Ver [`LICENSE`](LICENSE).
