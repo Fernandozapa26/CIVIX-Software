@@ -25,3 +25,5 @@ tabla son las evidencias que viven en el repositorio.
 | EVR-014 | Modelo de datos | Diagrama fuente en Mermaid | `database/diagrams/modelo-datos.md` | 1.0.1 | Juan David Londoño Goez |
 | EVR-015 | Hallazgo ACC-001 de accesibilidad | Contraste AA (4,5:1) del texto secundario | PR #22 | 1.0.1 | Juan Daniel Paniagua Tapias |
 | EVR-016 | Linter del frontend | ESLint con angular-eslint 21 y reglas de accesibilidad, ejecutado en el pipeline | `frontend/civix-front/eslint.config.js` (PR #26) | 1.0.1 | Juan David Londoño Goez |
+| EVR-017 | RNF-008 rendimiento | 8 consultas principales medidas 10 veces; máximo 96,7 ms frente al umbral de 2 s (05/12/2026) | `docs/evidence/resultados/RNF-008_resumen_20261205_2039.md` (PR #28) | 1.0.1 | Juan David Londoño Goez |
+| EVR-018 | DAT-06 respaldo y restauración | Respaldo con CHECKSUM, RESTORE VERIFYONLY y restauración en una base aparte: 11 de 11 tablas coinciden (05/12/2026) | `docs/evidence/resultados/DAT-06_restauracion_20261205_2038.md` (PR #28) | 1.0.1 | Juan David Londoño Goez |
