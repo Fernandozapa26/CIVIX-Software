@@ -4,18 +4,7 @@ Todos los cambios relevantes de CIVIX se registran en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/). Entre paréntesis se indica el Pull Request (PR).
 
-## [Unreleased]
-
-### Added
-- Linter del frontend con ESLint y angular-eslint 21 (`npm run lint`), con reglas de accesibilidad
-  para plantillas, y paso de lint en el pipeline (#26).
-
-### Fixed
-- Errores encontrados por el linter: importación sin uso, función vacía sin justificar y tipo de arreglo (#26).
-- Los fondos de las ventanas modales se cierran solo al hacer clic en el propio fondo;
-  se quitaron los `stopPropagation` internos. Escape sigue cerrando la ventana desde el teclado (#26).
-
-## [1.0.1] - 2026-12-04
+## [1.0.1] - 2026-12-05
 
 ### Added
 - Licencia MIT (`LICENSE`), este `CHANGELOG.md` y política de seguridad (`SECURITY.md`) (#23).
@@ -30,13 +19,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
   cotizaciones y su aprobación, obras y acceso por obra, materiales y retiros de bodega,
   autenticación y hash de contraseñas, administración de usuarios y roles exigidos por los controladores (#24).
 - Paso `dotnet test` en el pipeline de integración continua (#24).
+- Linter del frontend con ESLint y angular-eslint 21 (`npm run lint`), con reglas de accesibilidad
+  para plantillas, y paso de lint en el pipeline (#26).
+- Índice de la documentación del proyecto en `docs/README.md` (#27).
 
 ### Changed
 - README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación (#23).
 - ADR-0001 actualizado con las decisiones técnicas confirmadas (#23).
+- Índice de evidencias con códigos EVR para no confundirlos con las evidencias EV del Plan de Calidad (#27).
 
 ### Fixed
 - Contraste del texto secundario en los temas claro y oscuro, con relación mínima de 4,5:1 (WCAG AA) (#22).
+- Errores encontrados por el linter: importación sin uso, función vacía sin justificar y tipo de arreglo (#26).
+- Los fondos de las ventanas modales se cierran solo al hacer clic en el propio fondo;
+  se quitaron los `stopPropagation` internos. Escape sigue cerrando la ventana desde el teclado (#26).
 
 ## [1.0.0] - 2026-12-04
 
