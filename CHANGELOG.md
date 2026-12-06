@@ -11,6 +11,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
   cotizaciones y su aprobación, obras y acceso por obra, materiales y retiros de bodega,
   autenticación y hash de contraseñas, administración de usuarios y roles exigidos por los controladores.
 - Paso `dotnet test` en el pipeline de integración continua.
+- Linter del frontend con ESLint y angular-eslint 21 (`npm run lint`), con reglas de accesibilidad
+  para plantillas, y paso de lint en el pipeline.
+
+### Fixed
+- Errores encontrados por el linter: importación sin uso, función vacía sin justificar y tipo de arreglo.
+- Los fondos de las ventanas modales se cierran solo al hacer clic en el propio fondo;
+  se quitaron los `stopPropagation` internos. Escape sigue cerrando la ventana desde el teclado.
 
 ## [1.0.1] - 2026-12-04
 

@@ -159,7 +159,8 @@
 
   <!-- FORMULARIO (crear / editar) -->
   @if (mostrarFormulario() && puedeGestionar()) {
-    <div class="cx-modal-backdrop" (click)="cancelar()">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && cancelar()">
       <form
         class="cx-modal"
         role="dialog"
@@ -167,7 +168,6 @@
         aria-labelledby="titulo-form-obra"
         [formGroup]="form"
         (ngSubmit)="guardar()"
-        (click)="$event.stopPropagation()"
         novalidate
       >
         <header class="cx-modal__header">
@@ -361,13 +361,13 @@
 
   <!-- DETALLE -->
   @if (obraDetalle(); as obra) {
-    <div class="cx-modal-backdrop" (click)="obraDetalle.set(null)">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && obraDetalle.set(null)">
       <div
         class="cx-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-detalle-obra"
-        (click)="$event.stopPropagation()"
       >
         <header class="cx-modal__header">
           <div>
@@ -439,14 +439,14 @@
 
   <!-- CONFIRMAR ELIMINACIÓN -->
   @if (obraAEliminar(); as obra) {
-    <div class="cx-modal-backdrop" (click)="obraAEliminar.set(null)">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && obraAEliminar.set(null)">
       <div
         class="cx-modal cx-modal--sm"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="titulo-eliminar-obra"
         aria-describedby="texto-eliminar-obra"
-        (click)="$event.stopPropagation()"
       >
         <div class="cx-modal__body cx-confirm">
           <span class="cx-confirm__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>

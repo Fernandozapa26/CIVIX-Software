@@ -20,7 +20,8 @@
       "architect": {
         "build": {
           "builder": "@angular/build:application",
-          "options": { "allowedCommonJsDependencies": ["canvg", "html2canvas", "core-js", "raf", "rgbcolor"],
+          "options": {
+            "allowedCommonJsDependencies": ["canvg", "html2canvas", "core-js", "raf", "rgbcolor"],
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
@@ -30,9 +31,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ]
+            "styles": ["src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -78,6 +77,12 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
         }
       }
     }

@@ -184,7 +184,8 @@
 
   <!-- CREAR / EDITAR -->
   @if (editandoId() !== null) {
-    <div class="cx-modal-backdrop" (click)="cerrarFormulario()">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && cerrarFormulario()">
       <form
         class="cx-modal"
         role="dialog"
@@ -192,7 +193,6 @@
         aria-labelledby="titulo-form-usuario"
         [formGroup]="form"
         (ngSubmit)="guardar()"
-        (click)="$event.stopPropagation()"
         novalidate
       >
         <header class="cx-modal__header">
@@ -321,14 +321,14 @@
 
   <!-- CONFIRMAR DESACTIVACIÓN -->
   @if (usuarioADesactivar(); as u) {
-    <div class="cx-modal-backdrop" (click)="usuarioADesactivar.set(null)">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && usuarioADesactivar.set(null)">
       <div
         class="cx-modal cx-modal--sm"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="titulo-desactivar"
         aria-describedby="texto-desactivar"
-        (click)="$event.stopPropagation()"
       >
         <div class="cx-modal__body cx-confirm">
           <span class="cx-confirm__icon" aria-hidden="true"><i class="bi bi-person-slash"></i></span>
