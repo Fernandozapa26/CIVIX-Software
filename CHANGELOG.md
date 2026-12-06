@@ -27,6 +27,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 - README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación (#23).
 - ADR-0001 actualizado con las decisiones técnicas confirmadas (#23).
 - Índice de evidencias con códigos EVR para no confundirlos con las evidencias EV del Plan de Calidad (#27).
+- CONTRIBUTING.md con la estrategia real de ramas, la aprobación obligatoria y el pipeline (#27).
 
 ### Fixed
 - Contraste del texto secundario en los temas claro y oscuro, con relación mínima de 4,5:1 (WCAG AA) (#22).
