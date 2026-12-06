@@ -18,7 +18,7 @@ Versión del producto descrita por los documentos: **1.0.1** (etiqueta `v1.0.1`)
 | ARQ-01 | Arquitectura, Datos y Diseño Técnico | 1.1 | 03_Diseño |
 | CAL-01 | Plan de Calidad, Pruebas y Aceptación | 2.2 | 04_Calidad |
 | MAN-01 | Manual Técnico y de Operación | 1.1 | 05_Manuales |
-| MAN-02 | Manual de Usuario | 2.1 | 05_Manuales |
+| MAN-02 | Manual de Usuario | 2.2 | 05_Manuales |
 | CIE-01 | Informe de Cierre y Entrega | 1.2 | 06_Cierre |
 | EVA-02 | Lista de Chequeo Final | — | 07_Evaluacion |
 | REP-01 | Guía de Estructura y Evidencias del Repositorio | 1.0 | 08_Repositorio |
