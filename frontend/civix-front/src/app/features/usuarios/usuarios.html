@@ -185,7 +185,7 @@
   <!-- CREAR / EDITAR -->
   @if (editandoId() !== null) {
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
-    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && cerrarFormulario()">
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget ? cerrarFormulario() : null">
       <form
         class="cx-modal"
         role="dialog"
@@ -322,7 +322,7 @@
   <!-- CONFIRMAR DESACTIVACIÓN -->
   @if (usuarioADesactivar(); as u) {
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
-    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && usuarioADesactivar.set(null)">
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget ? usuarioADesactivar.set(null) : null">
       <div
         class="cx-modal cx-modal--sm"
         role="alertdialog"

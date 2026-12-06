@@ -13,7 +13,7 @@ Versión del producto descrita por los documentos: **1.0.1** (etiqueta `v1.0.1`)
 | GES-01 | Gestión de Interesados y del Proyecto | — | 01_Inicio_y_Planeacion |
 | REQ-01 | Alcance y Especificación de Requisitos | 1.1 | 02_Requerimientos |
 | REQ-02 | Backlog, Historias de Usuario y Casos de Uso | 2.1 | 02_Requerimientos |
-| TRZ-01 | Matriz Maestra de Trazabilidad | 1.4 | 02_Requerimientos |
+| TRZ-01 | Matriz Maestra de Trazabilidad | 1.5 | 02_Requerimientos |
 | DSN-01 | Diseño UX/UI | 2.1 | 03_Diseño |
 | ARQ-01 | Arquitectura, Datos y Diseño Técnico | 1.1 | 03_Diseño |
 | CAL-01 | Plan de Calidad, Pruebas y Aceptación | 2.2 | 04_Calidad |
