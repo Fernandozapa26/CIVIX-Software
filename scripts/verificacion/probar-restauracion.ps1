@@ -28,8 +28,8 @@ $fecha = Get-Date -Format 'yyyyMMdd_HHmm'
 $bak = Join-Path $CarpetaRespaldos "CIVIX_$fecha.bak"
 $log = @()
 
-function Sql([string]$consulta) {
-    $r = & sqlcmd -S $Servidor -E -b -h -1 -W -s '|' -Q "SET NOCOUNT ON; $consulta"
+function Sql([string]$consulta, [string]$base = 'master') {
+    $r = & sqlcmd -S $Servidor -d $base -E -b -h -1 -W -s '|' -Q "SET NOCOUNT ON; $consulta"
     if ($LASTEXITCODE -ne 0) { throw "sqlcmd falló: $consulta`n$r" }
     return @($r | Where-Object { $_ -and $_.Trim() })
 }
@@ -60,8 +60,8 @@ $t = Measure-Command { Sql "RESTORE DATABASE [CIVIX_Restaurada] FROM DISK = N'$b
 Paso "3. Restaurada como CIVIX_Restaurada en $([math]::Round($t.TotalSeconds, 1)) s"
 
 # 4. Comparación de filas por tabla
-$orig = @{}; foreach ($l in Sql "USE [CIVIX]; $conteo") { $c = $l -split '\|'; $orig[$c[0]] = [long]$c[1] }
-$rest = @{}; foreach ($l in Sql "USE [CIVIX_Restaurada]; $conteo") { $c = $l -split '\|'; $rest[$c[0]] = [long]$c[1] }
+$orig = @{}; foreach ($l in Sql $conteo 'CIVIX') { $c = $l -split '\|'; $orig[$c[0]] = [long]$c[1] }
+$rest = @{}; foreach ($l in Sql $conteo 'CIVIX_Restaurada') { $c = $l -split '\|'; $rest[$c[0]] = [long]$c[1] }
 $tablas = @($orig.Keys + $rest.Keys | Sort-Object -Unique)
 $filas = foreach ($n in $tablas) {
     [pscustomobject]@{ Tabla = $n; CIVIX = $orig[$n]; Restaurada = $rest[$n]; Igual = ($orig[$n] -eq $rest[$n]) }
