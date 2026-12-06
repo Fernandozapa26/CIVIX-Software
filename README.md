@@ -113,8 +113,10 @@ No hace falta instalar Angular CLI de forma global: se usa la del proyecto con `
 ```text
 CIVIX-Software/
 ├── backend/civix-backend/    API REST: Controllers, Services, Data (EF Core), Models, DTOs, Configuration
+├── backend/civix-backend.Tests/  Pruebas automatizadas del backend (xUnit + SQLite en memoria)
 ├── database/
 │   ├── README.md             Orden de ejecución de los scripts
+│   ├── diagrams/             Modelo de datos en Mermaid
 │   └── scripts/              001 a 006 (historico/ guarda versiones antiguas que no se ejecutan)
 ├── docs/                     Documentación por fases; manual técnico por módulo en docs/08-manual-tecnico
 ├── frontend/civix-front/     SPA Angular: core, features, layouts, shared
