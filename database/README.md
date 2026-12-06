@@ -21,6 +21,9 @@ nivel de compatibilidad a la versión del motor, así que no hay que editarlo an
 | 4 | `scripts/005_columnas_obras_avances.sql` | Columnas nuevas de Obras y Avances | Sí |
 | 5 | `scripts/006_cotizaciones.sql` | Datos del proyecto cotizado y de la aprobación | Sí |
 
+El script [`scripts/opcional/usuario_aplicacion.sql`](scripts/opcional/usuario_aplicacion.sql) crea el login `civix_app` con
+permisos solo de lectura y escritura para que la API no use una cuenta con privilegios amplios fuera de desarrollo.
+
 No existe un script 003 activo: las versiones antiguas del esquema están en [`scripts/historico`](scripts/historico)
 y **no se ejecutan**.
 

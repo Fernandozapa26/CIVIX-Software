@@ -12,6 +12,13 @@ using civix_backend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Logs de consola en una línea, con fecha, hora y nivel (DEP-03).
+builder.Logging.AddSimpleConsole(opciones =>
+{
+    opciones.SingleLine = true;
+    opciones.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
+});
+
 // Configuración de la conexión a SQL Server
 builder.Services.AddDbContext<CivixDbContext>(options =>
     options.UseSqlServer(
@@ -131,11 +138,30 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+// Verificación de salud: GET /health responde Healthy si la base de datos está disponible.
+builder.Services.AddHealthChecks()
+    .AddCheck<BaseDatosHealthCheck>("base-de-datos");
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+else
+{
+    // Fuera de desarrollo, un error no controlado responde 500 con un mensaje genérico y el
+    // identificador de la solicitud, sin exponer la traza interna (API-04).
+    // El middleware registra la excepción completa en el log.
+    app.UseExceptionHandler(errores => errores.Run(async contexto =>
+    {
+        contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await contexto.Response.WriteAsJsonAsync(new
+        {
+            mensaje = "Ocurrió un error inesperado. Intenta de nuevo o informa al administrador.",
+            solicitud = contexto.TraceIdentifier
+        });
+    }));
 }
 
 // En desarrollo no se redirige a HTTPS: el frontend llama a http://localhost:5067 y,
@@ -159,5 +185,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health");
 
 app.Run();

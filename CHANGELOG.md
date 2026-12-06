@@ -22,18 +22,26 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 - Linter del frontend con ESLint y angular-eslint 21 (`npm run lint`), con reglas de accesibilidad
   para plantillas, y paso de lint en el pipeline (#26).
 - Índice de la documentación del proyecto en `docs/README.md` (#27).
+- Verificación de salud `GET /health` con comprobación de la base de datos (#27).
+- Script opcional `database/scripts/opcional/usuario_aplicacion.sql` con un login de mínimo privilegio para la API (#27).
+- Documento de ambientes `docs/08-manual-tecnico/AMBIENTES.md` (#27).
 
 ### Changed
 - README: responsables por módulo según el historial de Git, licencia y enlaces a la documentación (#23).
 - ADR-0001 actualizado con las decisiones técnicas confirmadas (#23).
 - Índice de evidencias con códigos EVR para no confundirlos con las evidencias EV del Plan de Calidad (#27).
 - CONTRIBUTING.md con la estrategia real de ramas, la aprobación obligatoria y el pipeline (#27).
+- La compilación de producción del frontend lee la URL de la API de `config.js` en tiempo de ejecución; ya no queda fija en localhost (#27).
+- Logs de consola en una línea con fecha y hora (#27).
 
 ### Fixed
 - Contraste del texto secundario en los temas claro y oscuro, con relación mínima de 4,5:1 (WCAG AA) (#22).
 - Errores encontrados por el linter: importación sin uso, función vacía sin justificar y tipo de arreglo (#26).
 - Los fondos de las ventanas modales se cierran solo al hacer clic en el propio fondo;
   se quitaron los `stopPropagation` internos. Escape sigue cerrando la ventana desde el teclado (#26).
+
+### Security
+- Fuera de desarrollo, los errores no controlados responden 500 con un mensaje genérico, sin exponer la traza (#27).
 
 ## [1.0.0] - 2026-12-04
 
