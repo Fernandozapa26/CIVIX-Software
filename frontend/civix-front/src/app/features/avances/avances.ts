@@ -110,7 +110,9 @@ export class Avances implements OnInit {
   protected cargarObras(): void {
     this.obrasService.listar().subscribe({
       next: (data: Obra[]) => this.obras.set(data),
-      error: () => {},
+      error: () => {
+        // Si falla, el filtro de obras queda vacío y la página sigue funcionando.
+      },
     });
   }
 
@@ -197,7 +199,7 @@ export class Avances implements OnInit {
     this.subiendo.set(true);
     const uploads = files.map((f) => firstValueFrom(this.service.subirImagen(f)));
     Promise.all(uploads)
-      .then((results: Array<{ url: string } | undefined>) => {
+      .then((results: ({ url: string } | undefined)[]) => {
         const urls = results.map((r) => r?.url).filter((u): u is string => !!u);
         this.imagenes.update((prev) => [...prev, ...urls]);
         this.subiendo.set(false);

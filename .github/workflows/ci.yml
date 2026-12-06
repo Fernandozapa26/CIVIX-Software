@@ -45,6 +45,8 @@ jobs:
           cache-dependency-path: frontend/civix-front/package-lock.json
       - name: Instalar dependencias desde el lockfile
         run: npm ci
+      - name: Linter (ESLint)
+        run: npm run lint
       - name: Compilar
         run: npm run build
       - name: Pruebas unitarias

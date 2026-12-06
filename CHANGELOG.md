@@ -4,6 +4,17 @@ Todos los cambios relevantes de CIVIX se registran en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/). Entre paréntesis se indica el Pull Request (PR).
 
+## [Unreleased]
+
+### Added
+- Linter del frontend con ESLint y angular-eslint 21 (`npm run lint`), con reglas de accesibilidad
+  para plantillas, y paso de lint en el pipeline (#26).
+
+### Fixed
+- Errores encontrados por el linter: importación sin uso, función vacía sin justificar y tipo de arreglo (#26).
+- Los fondos de las ventanas modales se cierran solo al hacer clic en el propio fondo;
+  se quitaron los `stopPropagation` internos. Escape sigue cerrando la ventana desde el teclado (#26).
+
 ## [1.0.1] - 2026-12-04
 
 ### Added

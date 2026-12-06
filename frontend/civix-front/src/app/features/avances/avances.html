@@ -160,7 +160,8 @@
 
   <!-- FORMULARIO (crear / editar) -->
   @if (mostrarFormulario() && puedeGestionar()) {
-    <div class="cx-modal-backdrop" (click)="cancelar()">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && cancelar()">
       <form
         class="cx-modal"
         role="dialog"
@@ -168,7 +169,6 @@
         aria-labelledby="titulo-form-avance"
         [formGroup]="form"
         (ngSubmit)="guardar()"
-        (click)="$event.stopPropagation()"
         novalidate
       >
         <header class="cx-modal__header">
@@ -313,14 +313,14 @@
 
   <!-- CONFIRMAR ELIMINACIÓN -->
   @if (avanceAEliminar(); as avance) {
-    <div class="cx-modal-backdrop" (click)="avanceAEliminar.set(null)">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget && avanceAEliminar.set(null)">
       <div
         class="cx-modal cx-modal--sm"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="titulo-eliminar-avance"
         aria-describedby="texto-eliminar-avance"
-        (click)="$event.stopPropagation()"
       >
         <div class="cx-modal__body cx-confirm">
           <span class="cx-confirm__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
@@ -350,13 +350,13 @@
 
   <!-- VISOR DE FOTOS (Esc cierra; flechas pasan de foto) -->
   @if (visor(); as v) {
-    <div class="visor" (click)="cerrarVisor()">
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="visor" (click)="$event.target === $event.currentTarget && cerrarVisor()">
       <div
         class="visor__dialogo"
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-visor"
-        (click)="$event.stopPropagation()"
       >
         <header class="visor__barra">
           <p id="titulo-visor" class="visor__titulo">
