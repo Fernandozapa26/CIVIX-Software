@@ -48,8 +48,8 @@ Sql "RESTORE VERIFYONLY FROM DISK = N'$bak' WITH CHECKSUM" | Out-Null
 Paso "2. RESTORE VERIFYONLY: el respaldo es válido"
 
 # 3. Restauración en una base aparte
-$datos = (Sql "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))")[0].Trim()
-$archivos = Sql "RESTORE FILELISTONLY FROM DISK = N'$bak'"
+$datos = @(Sql "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))")[0].ToString().Trim()
+$archivos = @(Sql "RESTORE FILELISTONLY FROM DISK = N'$bak'")
 $moves = foreach ($linea in $archivos) {
     $c = $linea -split '\|'
     $ext = if ($c[2] -eq 'L') { 'ldf' } else { 'mdf' }
