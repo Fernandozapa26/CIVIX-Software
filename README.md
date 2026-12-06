@@ -128,7 +128,9 @@ CIVIX-Software/
 
 ## Documentación
 
+- Índice de los documentos oficiales del proyecto y sus versiones: [`docs/README.md`](docs/README.md)
 - Guía de instalación detallada: [`docs/08-manual-tecnico/INICIO.md`](docs/08-manual-tecnico/INICIO.md)
+- Ambientes (desarrollo, CI y demostración) y verificación con `GET /health`: [`docs/08-manual-tecnico/AMBIENTES.md`](docs/08-manual-tecnico/AMBIENTES.md)
 - Módulos: [Autenticación](docs/08-manual-tecnico/MODULO-AUTENTICACION.md) ·
   [Materiales](docs/08-manual-tecnico/MODULO-MATERIALES.md) ·
   [Cotizaciones](docs/08-manual-tecnico/MODULO-COTIZACIONES.md) ·
