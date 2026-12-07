@@ -71,6 +71,8 @@ builder.Services.AddSingleton(
     builder.Configuration.GetSection(RecuperacionPasswordOptions.Seccion).Get<RecuperacionPasswordOptions>()
     ?? new RecuperacionPasswordOptions());
 builder.Services.AddSingleton<IEnviadorCorreo, SmtpEnviadorCorreo>();
+builder.Services.AddSingleton(
+    builder.Configuration.GetSection(ContactoOptions.Seccion).Get<ContactoOptions>() ?? new ContactoOptions());
 builder.Services.AddScoped<RecuperacionPasswordService>();
 
 // Límite de intentos por IP para los endpoints de recuperación (evita abuso y envío masivo de correos).
@@ -83,6 +85,17 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 10,
                 Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0
+            }));
+
+    // Formulario público de contacto: máximo 5 mensajes cada 10 minutos por IP.
+    options.AddPolicy(civix_backend.Controllers.ContactoController.PoliticaContacto, contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
                 QueueLimit = 0
             }));
 

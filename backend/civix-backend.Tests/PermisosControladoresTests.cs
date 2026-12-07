@@ -39,8 +39,10 @@ namespace civix_backend.Tests
         [Fact]
         public void TodosLosControladoresDeNegocioExigenAutenticacion()
         {
-            // Los únicos controladores públicos son el de autenticación y el de ejemplo de la plantilla.
-            var publicos = new[] { "AuthController", "WeatherForecastController" };
+            // Los únicos controladores públicos son el de autenticación, el formulario de
+            // contacto de la landing (visitantes sin sesión, con límite de envíos por IP)
+            // y el de ejemplo de la plantilla.
+            var publicos = new[] { "AuthController", "ContactoController", "WeatherForecastController" };
 
             var sinAutorizacion = typeof(CotizacionesController).Assembly.GetTypes()
                 .Where(t => t.Name.EndsWith("Controller") && !t.IsAbstract && !publicos.Contains(t.Name))
