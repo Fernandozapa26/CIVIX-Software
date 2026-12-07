@@ -1,8 +1,13 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 
-export const CORREO_CONTACTO = "civix@correo.com";
+import { environment } from '../../../environments/environment';
+import { obtenerMensajeError } from '../../core/utils/http-error';
+
+export const CORREO_CONTACTO = 'civixproyecto@gmail.com';
 
 @Component({
   selector: 'app-landing',
@@ -16,6 +21,10 @@ export class Landing {
   protected readonly anioActual = new Date().getFullYear();
 
   private readonly fb = new FormBuilder();
+  private readonly http = inject(HttpClient);
+
+  protected readonly enviando = signal(false);
+  protected readonly estadoEnvio = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.minLength(2)]],
@@ -26,15 +35,40 @@ export class Landing {
   protected enviarContacto(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.estadoEnvio.set(null);
       return;
     }
 
+    if (this.enviando()) {
+      return;
+    }
+
+    this.enviando.set(true);
+    this.estadoEnvio.set(null);
+
     const { nombre, correo, mensaje } = this.form.getRawValue();
-    const asunto = encodeURIComponent(`Contacto CIVIX - ${nombre}`);
-    const cuerpo = encodeURIComponent(
-      `Nombre: ${nombre}\nCorreo: ${correo}\n\nMensaje:\n${mensaje}`,
-    );
-    window.location.href = `mailto:${this.correoContacto}?subject=${asunto}&body=${cuerpo}`;
+
+    this.http
+      .post<{ mensaje: string }>(`${environment.apiUrl}/contacto`, { nombre, correo, mensaje })
+      .pipe(finalize(() => this.enviando.set(false)))
+      .subscribe({
+        next: (respuesta) => {
+          this.estadoEnvio.set({
+            tipo: 'ok',
+            texto: respuesta?.mensaje ?? 'Tu mensaje se envió correctamente. Gracias por escribirnos.',
+          });
+          this.form.reset();
+        },
+        error: (error: unknown) => {
+          this.estadoEnvio.set({
+            tipo: 'error',
+            texto: obtenerMensajeError(
+              error,
+              `No se pudo enviar el mensaje. Intenta de nuevo o escríbenos a ${CORREO_CONTACTO}.`,
+            ),
+          });
+        },
+      });
   }
 
   protected irA(id: string): void {

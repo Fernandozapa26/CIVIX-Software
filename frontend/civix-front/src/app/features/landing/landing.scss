@@ -550,3 +550,40 @@
   margin-left: 0.5rem;
   font-weight: 500;
 }
+
+/* Envío del formulario de contacto */
+.contacto__form input:disabled,
+.contacto__form textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contacto__form button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.contacto__estado {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.contacto__estado--ok {
+  color: #7ee2a8;
+}
+
+.contacto__estado--error {
+  color: #ff9b9b;
+}
+
+.contacto__correo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contacto__correo a:hover,
+.contacto__correo a:focus-visible {
+  text-decoration: underline;
+}

@@ -158,32 +158,46 @@
       <h2 class="landing__section-title">Contacto</h2>
       <p>¿Tienes preguntas o quieres saber más? Escríbenos y te responderemos pronto.</p>
       <p class="contacto__correo">
-        <i class="bi bi-envelope"></i> {{ correoContacto }}
+        <i class="bi bi-envelope"></i>
+        <a [href]="'mailto:' + correoContacto">{{ correoContacto }}</a>
       </p>
     </div>
     <form class="contacto__form" [formGroup]="form" (ngSubmit)="enviarContacto()">
       <label>
         Nombre
-        <input type="text" formControlName="nombre" />
+        <input type="text" formControlName="nombre" autocomplete="name" [disabled]="enviando()" />
         @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
           <small class="contacto__error">El nombre es obligatorio.</small>
         }
       </label>
       <label>
         Correo
-        <input type="email" formControlName="correo" />
+        <input type="email" formControlName="correo" autocomplete="email" [disabled]="enviando()" />
         @if (form.controls.correo.touched && form.controls.correo.invalid) {
           <small class="contacto__error">Ingresa un correo válido.</small>
         }
       </label>
       <label>
         Mensaje
-        <textarea formControlName="mensaje" rows="4"></textarea>
+        <textarea formControlName="mensaje" rows="4" [disabled]="enviando()"></textarea>
         @if (form.controls.mensaje.touched && form.controls.mensaje.invalid) {
-          <small class="contacto__error">El mensaje es obligatorio.</small>
+          <small class="contacto__error">El mensaje debe tener al menos 10 caracteres.</small>
         }
       </label>
-      <button type="submit" class="btn btn-warning fw-semibold">Enviar</button>
+      <button type="submit" class="btn btn-warning fw-semibold" [disabled]="enviando()">
+        {{ enviando() ? 'Enviando…' : 'Enviar' }}
+      </button>
+      @if (estadoEnvio(); as estado) {
+        <p
+          class="contacto__estado"
+          [class.contacto__estado--ok]="estado.tipo === 'ok'"
+          [class.contacto__estado--error]="estado.tipo === 'error'"
+          role="status"
+          aria-live="polite"
+        >
+          {{ estado.texto }}
+        </p>
+      }
     </form>
   </section>
 
