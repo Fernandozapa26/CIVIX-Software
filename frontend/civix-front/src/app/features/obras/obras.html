@@ -4,7 +4,11 @@
       <p class="cx-eyebrow">Portafolio de proyectos</p>
       <h1 class="cx-title">Obras</h1>
       <p class="cx-subtitle">
-        Consulta y administra {{ obras().length }} {{ obras().length === 1 ? 'proyecto registrado' : 'proyectos registrados' }}.
+        @if (vista() === 'archivadas') {
+          {{ archivadas().length }} {{ archivadas().length === 1 ? 'obra archivada' : 'obras archivadas' }}: conservan su historial y se pueden restaurar.
+        } @else {
+          Consulta y administra {{ obras().length }} {{ obras().length === 1 ? 'proyecto registrado' : 'proyectos registrados' }}.
+        }
       </p>
     </div>
 
@@ -19,20 +23,45 @@
 
   <!-- BÚSQUEDA Y FILTROS -->
   <div class="cx-toolbar">
-    <div class="cx-segmented" role="group" aria-label="Filtrar por estado">
-      @for (tab of filtros; track tab) {
-        <button
-          type="button"
-          class="cx-segment"
-          [class.is-active]="filtro() === tab"
-          [attr.aria-pressed]="filtro() === tab"
-          (click)="filtro.set(tab)"
-        >
-          {{ tab }}
-          <span class="obras__count">{{ conteoPorFiltro()[tab] }}</span>
-        </button>
-      }
+    <div class="cx-segmented" role="group" aria-label="Obras activas o archivadas">
+      <button
+        type="button"
+        class="cx-segment"
+        [class.is-active]="vista() === 'activas'"
+        [attr.aria-pressed]="vista() === 'activas'"
+        (click)="cambiarVista('activas')"
+      >
+        <i class="bi bi-buildings me-1" aria-hidden="true"></i>Activas
+        <span class="obras__count">{{ obras().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="cx-segment"
+        [class.is-active]="vista() === 'archivadas'"
+        [attr.aria-pressed]="vista() === 'archivadas'"
+        (click)="cambiarVista('archivadas')"
+      >
+        <i class="bi bi-archive me-1" aria-hidden="true"></i>Archivadas
+        <span class="obras__count">{{ archivadas().length }}</span>
+      </button>
     </div>
+
+    @if (vista() === 'activas') {
+      <div class="cx-segmented" role="group" aria-label="Filtrar por estado">
+        @for (tab of filtros; track tab) {
+          <button
+            type="button"
+            class="cx-segment"
+            [class.is-active]="filtro() === tab"
+            [attr.aria-pressed]="filtro() === tab"
+            (click)="filtro.set(tab)"
+          >
+            {{ tab }}
+            <span class="obras__count">{{ conteoPorFiltro()[tab] }}</span>
+          </button>
+        }
+      </div>
+    }
 
     <div class="cx-search obras__search">
       <i class="bi bi-search" aria-hidden="true"></i>
@@ -46,6 +75,13 @@
       />
     </div>
   </div>
+
+  @if (aviso()) {
+    <div class="alert alert-success d-flex justify-content-between align-items-center" role="status">
+      <span>{{ aviso() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="aviso.set(null)"></button>
+    </div>
+  }
 
   @if (error()) {
     <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
@@ -115,6 +151,16 @@
                 <dd class="cx-num">{{ formatearPesos(obra.presupuesto) }}</dd>
               </div>
             </dl>
+
+            @if (obra.archivada) {
+              <p class="project-card__archivada">
+                <i class="bi bi-archive" aria-hidden="true"></i>
+                Archivada el {{ obra.fechaArchivado ? obra.fechaArchivado.slice(0, 10) : '—' }}
+                @if (obra.archivadaPorNombre) {
+                  por {{ obra.archivadaPorNombre }}
+                }
+              </p>
+            }
           </div>
 
           <footer class="project-card__actions">
@@ -124,30 +170,54 @@
 
             @if (puedeGestionar()) {
               <span class="project-card__spacer"></span>
-              <button
-                type="button"
-                class="cx-btn cx-btn--secondary cx-btn--sm"
-                (click)="editar(obra)"
-                [attr.aria-label]="'Editar ' + obra.nombre"
-              >
-                <i class="bi bi-pencil" aria-hidden="true"></i>Editar
-              </button>
-              <button
-                type="button"
-                class="cx-btn cx-btn--danger cx-btn--sm cx-btn--icon"
-                (click)="eliminar(obra)"
-                [attr.aria-label]="'Eliminar ' + obra.nombre"
-                title="Eliminar"
-              >
-                <i class="bi bi-trash" aria-hidden="true"></i>
-              </button>
+              @if (obra.archivada) {
+                <button
+                  type="button"
+                  class="cx-btn cx-btn--secondary cx-btn--sm"
+                  (click)="restaurar(obra)"
+                  [attr.aria-label]="'Restaurar ' + obra.nombre"
+                >
+                  <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Restaurar
+                </button>
+                <button
+                  type="button"
+                  class="cx-btn cx-btn--danger cx-btn--sm cx-btn--icon"
+                  (click)="eliminar(obra)"
+                  [attr.aria-label]="'Eliminar definitivamente ' + obra.nombre"
+                  title="Eliminar definitivamente"
+                >
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="cx-btn cx-btn--secondary cx-btn--sm"
+                  (click)="editar(obra)"
+                  [attr.aria-label]="'Editar ' + obra.nombre"
+                >
+                  <i class="bi bi-pencil" aria-hidden="true"></i>Editar
+                </button>
+                <button
+                  type="button"
+                  class="cx-btn cx-btn--danger cx-btn--sm cx-btn--icon"
+                  (click)="archivar(obra)"
+                  [attr.aria-label]="'Eliminar ' + obra.nombre + ' (pasa a Obras archivadas)'"
+                  title="Eliminar (pasa a Obras archivadas)"
+                >
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
+              }
             }
           </footer>
         </article>
       } @empty {
         <div class="cx-empty obras__empty">
           <i class="bi bi-search" aria-hidden="true"></i>
-          <p>No hay obras que coincidan con los filtros.</p>
+          <p>
+            {{ vista() === 'archivadas' && archivadas().length === 0
+              ? 'No hay obras archivadas.'
+              : 'No hay obras que coincidan con los filtros.' }}
+          </p>
         </div>
       }
     </div>
@@ -423,7 +493,7 @@
 
         <footer class="cx-modal__footer">
           <button type="button" class="cx-btn cx-btn--secondary" (click)="obraDetalle.set(null)">Cerrar</button>
-          @if (puedeGestionar()) {
+          @if (puedeGestionar() && !obra.archivada) {
             <button type="button" class="cx-btn cx-btn--primary" (click)="editarDesdeDetalle(obra)">
               <i class="bi bi-pencil" aria-hidden="true"></i>Editar obra
             </button>
@@ -450,9 +520,10 @@
             <h2 id="titulo-eliminar-obra">No se puede eliminar esta obra</h2>
             <p id="texto-eliminar-obra" role="alert">{{ motivo }}</p>
           } @else {
-            <h2 id="titulo-eliminar-obra">¿Eliminar esta obra?</h2>
+            <h2 id="titulo-eliminar-obra">¿Eliminar definitivamente esta obra?</h2>
             <p id="texto-eliminar-obra">
-              Se eliminará <strong>{{ obra.nombre }}</strong>. Esta acción no se puede deshacer.
+              Se borrará <strong>{{ obra.nombre }}</strong> del sistema. Esta acción no se puede deshacer.
+              Si solo quieres sacarla de la lista, déjala en Obras archivadas.
             </p>
           }
         </div>
@@ -470,9 +541,46 @@
               @if (eliminando()) {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
               }
-              Eliminar
+              Eliminar definitivamente
             </button>
           }
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- CONFIRMAR ARCHIVO (el botón Eliminar de una obra activa la pasa a Obras archivadas) -->
+  @if (obraAArchivar(); as obra) {
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Escape cierra la ventana desde el host del componente; el clic en el fondo es un atajo de ratón. -->
+    <div class="cx-modal-backdrop" (click)="$event.target === $event.currentTarget ? obraAArchivar.set(null) : null">
+      <div
+        class="cx-modal cx-modal--sm"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="titulo-archivar-obra"
+        aria-describedby="texto-archivar-obra"
+      >
+        <div class="cx-modal__body cx-confirm">
+          <span class="cx-confirm__icon" aria-hidden="true"><i class="bi bi-archive"></i></span>
+          <h2 id="titulo-archivar-obra">¿Eliminar esta obra?</h2>
+          <p id="texto-archivar-obra">
+            <strong>{{ obra.nombre }}</strong> pasará a <strong>Obras archivadas</strong>. No se borra: conserva sus
+            avances, fotos, materiales y cotización, y la puedes restaurar cuando quieras.
+          </p>
+        </div>
+        <footer class="cx-modal__footer">
+          <button type="button" class="cx-btn cx-btn--secondary" (click)="obraAArchivar.set(null)">Cancelar</button>
+          <button
+            type="button"
+            class="cx-btn cx-btn--danger-solid"
+            [disabled]="archivando()"
+            (click)="confirmarArchivo()"
+          >
+            @if (archivando()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            }
+            Eliminar y archivar
+          </button>
         </footer>
       </div>
     </div>

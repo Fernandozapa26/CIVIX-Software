@@ -32,10 +32,12 @@ namespace civix_backend.Services
         {
             var permitidas = await _accesoObras.ObtenerObrasPermitidasAsync(usuario);
 
-            var obras = _context.Obras.AsNoTracking();
-            var avances = _context.Avances.AsNoTracking();
-            var materiales = _context.ObraMateriales.AsNoTracking();
-            var retiros = _context.RetirosMaterial.AsNoTracking();
+            // Las obras archivadas no cuentan en el inicio (ni sus avances, materiales o retiros).
+            var archivadas = _context.Obras.Where(o => o.Archivada).Select(o => o.Id);
+            var obras = _context.Obras.AsNoTracking().Where(o => !o.Archivada);
+            var avances = _context.Avances.AsNoTracking().Where(a => !archivadas.Contains(a.ObraId));
+            var materiales = _context.ObraMateriales.AsNoTracking().Where(m => !archivadas.Contains(m.ObraId));
+            var retiros = _context.RetirosMaterial.AsNoTracking().Where(r => !archivadas.Contains(r.ObraMaterial.ObraId));
 
             if (permitidas is not null)
             {

@@ -19,6 +19,10 @@ export interface Obra {
   responsableNombre?: string | null;
   /** Primera foto del avance más reciente con imágenes (null si aún no hay fotos). */
   imagenPortada?: string | null;
+  /** True si la obra está en "Obras archivadas". */
+  archivada?: boolean;
+  fechaArchivado?: string | null;
+  archivadaPorNombre?: string | null;
 }
 
 /** Cuerpo de POST/PUT /api/obras. */

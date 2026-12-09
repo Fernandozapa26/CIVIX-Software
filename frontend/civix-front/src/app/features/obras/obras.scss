@@ -123,6 +123,15 @@
     font-size: 0.84rem;
   }
 
+  /* Fecha y usuario que archivó la obra (solo en "Obras archivadas") */
+  &__archivada {
+    display: flex;
+    gap: 0.35rem;
+    margin: 0;
+    color: var(--cx-texto-secundario);
+    font-size: 0.8rem;
+  }
+
   &__people,
   &__figures {
     display: grid;

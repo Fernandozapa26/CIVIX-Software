@@ -11,8 +11,20 @@ const API_URL = `${environment.apiUrl}/obras`;
 export class ObrasService {
   private readonly http = inject(HttpClient);
 
-  listar(): Observable<Obra[]> {
-    return this.http.get<Obra[]>(API_URL);
+  /** Obras activas o, con archivadas en true, las de "Obras archivadas". */
+  listar(archivadas = false): Observable<Obra[]> {
+    const params = archivadas ? new HttpParams().set('archivadas', 'true') : undefined;
+    return this.http.get<Obra[]>(API_URL, { params });
+  }
+
+  /** Pasa la obra a "Obras archivadas" sin borrar su historial. */
+  archivar(id: number): Observable<Obra> {
+    return this.http.post<Obra>(`${API_URL}/${id}/archivar`, {});
+  }
+
+  /** Devuelve una obra archivada a la lista de obras. */
+  restaurar(id: number): Observable<Obra> {
+    return this.http.post<Obra>(`${API_URL}/${id}/restaurar`, {});
   }
 
   obtener(id: number): Observable<Obra> {
@@ -27,6 +39,7 @@ export class ObrasService {
     return this.http.put<Obra>(`${API_URL}/${id}`, obra);
   }
 
+  /** Eliminación definitiva: solo obras archivadas y sin historial. */
   eliminar(id: number): Observable<string> {
     return this.http.delete(`${API_URL}/${id}`, { responseType: 'text' });
   }

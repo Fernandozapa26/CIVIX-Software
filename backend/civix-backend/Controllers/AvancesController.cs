@@ -29,7 +29,15 @@ public class AvancesController : ControllerBase
     {
         var query = _context.Avances.AsNoTracking().AsQueryable();
         if (obraId.HasValue)
+        {
             query = query.Where(a => a.ObraId == obraId.Value);
+        }
+        else
+        {
+            // En la lista general no aparecen los avances de obras archivadas.
+            var archivadas = _context.Obras.Where(o => o.Archivada).Select(o => o.Id);
+            query = query.Where(a => !archivadas.Contains(a.ObraId));
+        }
 
         // Ingeniero y Cliente solo ven los avances de sus obras asignadas.
         var permitidas = await _accesoObras.ObtenerObrasPermitidasAsync(User);
@@ -211,9 +219,16 @@ public class AvancesController : ControllerBase
     /// </summary>
     private async Task<ActionResult?> ValidarAsync(GuardarAvanceDto dto, int? avanceId)
     {
-        var obraExiste = await _context.Obras.AnyAsync(o => o.Id == dto.ObraId);
-        if (!obraExiste)
+        var obra = await _context.Obras
+            .AsNoTracking()
+            .Where(o => o.Id == dto.ObraId)
+            .Select(o => new { o.Archivada })
+            .FirstOrDefaultAsync();
+        if (obra is null)
             return BadRequest(new { Mensaje = "La obra indicada no existe." });
+
+        if (obra.Archivada)
+            return BadRequest(new { Mensaje = "La obra está archivada. Restáurala para registrar avances." });
 
         if (!await _accesoObras.PuedeAccederAObraAsync(User, dto.ObraId))
             return Forbid();

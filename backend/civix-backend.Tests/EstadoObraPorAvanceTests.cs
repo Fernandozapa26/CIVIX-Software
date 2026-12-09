@@ -168,5 +168,22 @@ namespace civix_backend.Tests
             Assert.Equal(60, obra.Avance);
             Assert.Equal("En ejecución", obra.Estado);
         }
+
+        [Fact]
+        public async Task UnaObraArchivadaNoRecibeAvances()
+        {
+            var obraId = ObraEnEjecucion();
+            using (var ctx = _bd.NuevoContexto())
+            {
+                var obra = await ctx.Obras.SingleAsync(o => o.Id == obraId);
+                obra.Archivada = true;
+                await ctx.SaveChangesAsync();
+            }
+
+            var resultado = await Crear(obraId, 10, 1);
+
+            var rechazo = Assert.IsType<BadRequestObjectResult>(resultado.Result);
+            Assert.Contains("archivada", rechazo.Value!.ToString());
+        }
     }
 }

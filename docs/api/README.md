@@ -21,9 +21,10 @@
 | Usuarios | `PUT /api/usuarios/{id}` | Administrador | Edita datos y rol |
 | Usuarios | `DELETE /api/usuarios/{id}` | Administrador | Desactiva el usuario (no lo borra) |
 | Usuarios | `POST /api/usuarios/{id}/reactivar` | Administrador | Reactiva el usuario |
-| Obras | `GET /api/obras` · `GET /api/obras/{id}` | Todos | Obras a las que el usuario tiene acceso |
+| Obras | `GET /api/obras` · `GET /api/obras/{id}` | Todos | Obras activas a las que el usuario tiene acceso; con `?archivadas=true`, las archivadas |
 | Obras | `POST /api/obras` · `PUT /api/obras/{id}` | Gestión | Crea o edita una obra |
-| Obras | `DELETE /api/obras/{id}` | Gestión | Elimina la obra si no tiene avances, materiales ni cotizaciones |
+| Obras | `POST /api/obras/{id}/archivar` · `POST /api/obras/{id}/restaurar` | Gestión | Pasa la obra a Obras archivadas (conserva su historial) o la devuelve a la lista |
+| Obras | `DELETE /api/obras/{id}` | Gestión | Eliminación definitiva: solo obras archivadas y sin avances, materiales, cotizaciones ni retiros recibidos |
 | Avances | `GET /api/avances` · `GET /api/avances/{id}` | Todos | Avances de las obras con acceso |
 | Avances | `POST /api/avances` · `PUT /api/avances/{id}` · `DELETE /api/avances/{id}` | Gestión | Registra, edita o elimina un avance |
 | Avances | `POST /api/avances/imagenes` | Gestión | Sube fotografías (JPG, PNG, GIF o WEBP; máx. 5 MB) |
