@@ -4,7 +4,7 @@ Aplicación web para gestionar obras de construcción: usuarios y roles, obras, 
 materiales por obra y cotizaciones con PDF. Proyecto formativo del programa Tecnología en Análisis y
 Desarrollo de Software (ADSO) del SENA – CTMA, Regional Antioquia.
 
-**Versión:** 1.0.1 · **Rama de entrega:** `main` · **Etiqueta final:** `v1.0.1`
+**Versión:** 1.1.0 · **Rama de entrega:** `main` · **Etiqueta final:** `v1.1.0`
 
 ## Tecnologías
 
