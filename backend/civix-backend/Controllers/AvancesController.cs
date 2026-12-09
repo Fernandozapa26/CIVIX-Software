@@ -261,14 +261,12 @@ public class AvancesController : ControllerBase
             .ThenByDescending(a => a.Id)
             .FirstOrDefaultAsync();
 
-        if (ultimo is null || !ultimo.PorcentajeAvance.HasValue)
-        {
-            obra.Avance = 0;
-        }
-        else
-        {
-            obra.Avance = (int)Math.Round(ultimo.PorcentajeAvance.Value);
-        }
+        var nuevoAvance = ultimo?.PorcentajeAvance is decimal porcentaje
+            ? (int)Math.Round(porcentaje)
+            : 0;
+
+        // Al llegar al 100 % la obra queda "Finalizada" automáticamente.
+        EstadoObraPorAvance.Aplicar(obra, nuevoAvance);
     }
 
     private static DateTime NormalizarFecha(DateTime value)
