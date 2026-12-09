@@ -17,6 +17,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
   Script `database/scripts/007_precios_materiales.sql`, endpoint
   `GET /api/obras/{obraId}/materiales/resumen-financiero` y ADR-0004.
 
+### Changed
+- Las tarjetas de Obras ya no muestran el personal; el dato sigue en el detalle y en el formulario (#32).
+
 ## [1.0.1] - 2026-12-05
 
 ### Added
