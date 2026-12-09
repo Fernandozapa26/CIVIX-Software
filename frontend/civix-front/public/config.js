@@ -6,5 +6,5 @@
  * En desarrollo (ng serve) se usa src/environments/environment.ts y este archivo no tiene efecto.
  */
 window.__CIVIX_CONFIG__ = {
-  apiUrl: '',
+  apiUrl: 'https://civix-api-esdue0ckhrb9ecdb.brazilsouth-01.azurewebsites.net/api',
 };
