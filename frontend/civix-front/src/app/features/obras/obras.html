@@ -446,24 +446,33 @@
       >
         <div class="cx-modal__body cx-confirm">
           <span class="cx-confirm__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
-          <h2 id="titulo-eliminar-obra">¿Eliminar esta obra?</h2>
-          <p id="texto-eliminar-obra">
-            Se eliminará <strong>{{ obra.nombre }}</strong>. Esta acción no se puede deshacer.
-          </p>
+          @if (errorEliminar(); as motivo) {
+            <h2 id="titulo-eliminar-obra">No se puede eliminar esta obra</h2>
+            <p id="texto-eliminar-obra" role="alert">{{ motivo }}</p>
+          } @else {
+            <h2 id="titulo-eliminar-obra">¿Eliminar esta obra?</h2>
+            <p id="texto-eliminar-obra">
+              Se eliminará <strong>{{ obra.nombre }}</strong>. Esta acción no se puede deshacer.
+            </p>
+          }
         </div>
         <footer class="cx-modal__footer">
-          <button type="button" class="cx-btn cx-btn--secondary" (click)="obraAEliminar.set(null)">Cancelar</button>
-          <button
-            type="button"
-            class="cx-btn cx-btn--danger-solid"
-            [disabled]="eliminando()"
-            (click)="confirmarEliminacion()"
-          >
-            @if (eliminando()) {
-              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            }
-            Eliminar
+          <button type="button" class="cx-btn cx-btn--secondary" (click)="obraAEliminar.set(null)">
+            {{ errorEliminar() ? 'Entendido' : 'Cancelar' }}
           </button>
+          @if (!errorEliminar()) {
+            <button
+              type="button"
+              class="cx-btn cx-btn--danger-solid"
+              [disabled]="eliminando()"
+              (click)="confirmarEliminacion()"
+            >
+              @if (eliminando()) {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              }
+              Eliminar
+            </button>
+          }
         </footer>
       </div>
     </div>
