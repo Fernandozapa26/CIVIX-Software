@@ -7,6 +7,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 ## [Unreleased]
 
 ### Added
+- Cuando el avance de una obra llega al 100 %, la obra pasa automáticamente a "Finalizada"; si después baja del 100 % (se corrige o elimina el último avance), vuelve a "En ejecución" (#36).
 - Scripts de verificación en `scripts/verificacion`: medición de tiempos de respuesta (RNF-008) y prueba de
   respaldo y restauración en una base aparte (DAT-06), con informes en `docs/evidence/resultados` (#28).
 - Evidencia EVR-017 (RNF-008: máximo 96,7 ms en 8 consultas) y EVR-018 (restauración con 11 de 11 tablas iguales) (#28).
