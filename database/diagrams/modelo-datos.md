@@ -1,7 +1,7 @@
 # Modelo de datos — CIVIX v1.0
 
 Diagrama fuente en Mermaid (GitHub lo dibuja automáticamente). Refleja el esquema que dejan los scripts
-`001`, `004`, `005` y `006` de `database/scripts`. Solo se muestran llaves y columnas principales.
+`001`, `004`, `005`, `006` y `007` de `database/scripts`. Solo se muestran llaves y columnas principales.
 
 ```mermaid
 erDiagram
@@ -58,6 +58,7 @@ erDiagram
     }
     Materiales {
         int Id PK
+        decimal PrecioUnitario
         bit Activo
     }
     ObraMateriales {
@@ -66,6 +67,7 @@ erDiagram
         int MaterialId FK
         int CotizacionId FK
         decimal Cantidad
+        decimal PrecioUnitario
         nvarchar Estado
     }
     RetirosMaterial {
@@ -98,5 +100,6 @@ erDiagram
 - `CK_Obras_Fechas`: la fecha de fin estimada no puede ser anterior a la de inicio.
 - `CK_AvancesObra_Porcentaje`: el porcentaje de avance está entre 0 y 100.
 - `CK_ObraMateriales_Cantidad` y `CK_CotizacionDetalles_Cantidad`: cantidades mayores que cero.
-- `CK_Cotizaciones_Total` y `CK_CotizacionDetalles_Precio`: valores no negativos.
+- `CK_Cotizaciones_Total`, `CK_CotizacionDetalles_Precio`, `CK_Materiales_PrecioUnitario` y
+  `CK_ObraMateriales_PrecioUnitario`: valores no negativos.
 - Borrado lógico con la columna `Activo` en Usuarios, Materiales, Cotizaciones y ObraUsuarios.

@@ -20,6 +20,7 @@ nivel de compatibilidad a la versión del motor, así que no hay que editarlo an
 | 3 | `scripts/004_materiales_estados_retiros.sql` | Estados de materiales por obra, cotización asociada y tabla `RetirosMaterial` | Sí |
 | 4 | `scripts/005_columnas_obras_avances.sql` | Columnas nuevas de Obras y Avances | Sí |
 | 5 | `scripts/006_cotizaciones.sql` | Datos del proyecto cotizado y de la aprobación | Sí |
+| 6 | `scripts/007_precios_materiales.sql` | Precio unitario en el catálogo de materiales y en cada material registrado en una obra (control financiero) | Sí |
 
 El script [`scripts/opcional/usuario_aplicacion.sql`](scripts/opcional/usuario_aplicacion.sql) crea el login `civix_app` con
 permisos solo de lectura y escritura para que la API no use una cuenta con privilegios amplios fuera de desarrollo.
@@ -34,6 +35,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -i 002_datos_prueba_auth.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i 004_materiales_estados_retiros.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i 005_columnas_obras_avances.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i 006_cotizaciones.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 007_precios_materiales.sql
 ```
 
 ## Verificación

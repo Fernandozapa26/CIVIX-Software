@@ -21,7 +21,8 @@ namespace civix_backend.Services
             {
                 Nombre = dto.Nombre,
                 UnidadMedida = dto.UnidadMedida,
-                Descripcion = dto.Descripcion
+                Descripcion = dto.Descripcion,
+                PrecioUnitario = dto.PrecioUnitario
             };
 
             _context.Materiales.Add(material);
@@ -57,6 +58,7 @@ namespace civix_backend.Services
             material.Nombre = dto.Nombre;
             material.UnidadMedida = dto.UnidadMedida;
             material.Descripcion = dto.Descripcion;
+            material.PrecioUnitario = dto.PrecioUnitario;
 
             await _context.SaveChangesAsync();
 

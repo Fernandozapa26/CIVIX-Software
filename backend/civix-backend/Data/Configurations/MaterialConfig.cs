@@ -26,6 +26,11 @@ namespace civix_backend.Data.Configurations
             entity.Property(m => m.Descripcion)
                   .HasMaxLength(500)
                   .IsRequired(false);
+
+            // Columna agregada con database/scripts/007_precios_materiales.sql.
+            entity.Property(m => m.PrecioUnitario)
+                  .HasColumnType("decimal(18,2)")
+                  .IsRequired();
         }
     }
 }

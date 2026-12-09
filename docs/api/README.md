@@ -30,8 +30,9 @@
 | Avances | `GET /api/avances/imagenes/{nombre}` | Todos | Entrega una foto solo si el usuario tiene acceso a la obra |
 | Materiales | `GET /api/materiales` · `GET /api/materiales/{id}` | Todos | Catálogo de materiales |
 | Materiales | `POST /api/materiales` · `PUT /api/materiales/{id}` · `DELETE /api/materiales/{id}` | Gestión | Administra el catálogo (borrado lógico) |
-| Materiales por obra | `GET` y `POST /api/obras/{obraId}/materiales` | Gestión | Materiales de una obra |
-| Materiales por obra | `PUT` y `DELETE /api/obras/{obraId}/materiales/{id}` | Gestión | Cambia el estado (Pedido, En bodega, Retirado) o elimina |
+| Materiales por obra | `GET` y `POST /api/obras/{obraId}/materiales` | Gestión | Materiales de una obra con precio unitario y costo; al registrar, si no se envía precio se usa el del catálogo y la respuesta trae `advertenciaPresupuesto` si se supera el presupuesto |
+| Materiales por obra | `PUT` y `DELETE /api/obras/{obraId}/materiales/{id}` | Gestión | Cambia cantidad, precio o estado (Pedido, En bodega, Retirado), o elimina |
+| Materiales por obra | `GET /api/obras/{obraId}/materiales/resumen-financiero` | Gestión | Presupuesto de la obra, costo ejecutado en materiales y saldo |
 | Retiros | `GET /api/retiros-material?obraId={id}` | Gestión | Historial de retiros de la obra |
 | Retiros | `POST /api/retiros-material` | Gestión | Registra un retiro parcial o total con quién retira y obra de destino |
 | Cotizaciones | `GET /api/cotizaciones` · `GET /api/cotizaciones/{id}` | Gestión | El Ingeniero solo ve sus cotizaciones |

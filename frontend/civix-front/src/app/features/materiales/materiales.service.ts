@@ -13,6 +13,7 @@ import {
   RegistrarObraMaterialPayload,
   RegistrarRetiroPayload,
   RespuestaGuardado,
+  ResumenFinancieroObra,
   RetiroMaterial,
 } from './materiales.models';
 
@@ -74,6 +75,13 @@ export class MaterialesService {
     return this.http
       .put<RespuestaGuardado<ObraMaterial>>(`${this.api}/obras/${obraId}/materiales/${id}`, datos)
       .pipe(map((r) => r.datos));
+  }
+
+  /** Presupuesto, costo ejecutado en materiales y saldo de la obra. */
+  obtenerResumenFinanciero(obraId: number): Observable<ResumenFinancieroObra> {
+    return this.http.get<ResumenFinancieroObra>(
+      `${this.api}/obras/${obraId}/materiales/resumen-financiero`,
+    );
   }
 
   eliminarDeObra(obraId: number, id: number): Observable<void> {

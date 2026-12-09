@@ -26,6 +26,11 @@ namespace civix_backend.Data.Configurations
                   .HasMaxLength(20)
                   .IsRequired();
 
+            // Columna agregada con database/scripts/007_precios_materiales.sql.
+            entity.Property(om => om.PrecioUnitario)
+                  .HasColumnType("decimal(18,2)")
+                  .IsRequired();
+
             entity.Property(om => om.FechaRegistro)
                   .HasColumnType("datetime2")
                   .HasDefaultValueSql("SYSDATETIME()");

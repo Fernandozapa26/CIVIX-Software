@@ -16,6 +16,10 @@ namespace civix_backend.DTOs.ObraMateriales
         public string Estado { get; set; } = string.Empty;
 
         public int? CotizacionId { get; set; }
+
+        /// <summary>Precio de esta compra. Si no se envía, se usa el precio del catálogo.</summary>
+        [Range(0, 999999999999, ErrorMessage = "El precio unitario no puede ser negativo.")]
+        public decimal? PrecioUnitario { get; set; }
     }
 
     /// <summary>Cuerpo de PUT /api/obras/{obraId}/materiales/{id}.</summary>
@@ -28,6 +32,10 @@ namespace civix_backend.DTOs.ObraMateriales
         public string Estado { get; set; } = string.Empty;
 
         public int? CotizacionId { get; set; }
+
+        /// <summary>Precio de esta compra. Si no se envía, se conserva el que tenía.</summary>
+        [Range(0, 999999999999, ErrorMessage = "El precio unitario no puede ser negativo.")]
+        public decimal? PrecioUnitario { get; set; }
     }
 
     /// <summary>Material de una obra con sus cantidades calculadas (RF-007).</summary>
@@ -44,6 +52,19 @@ namespace civix_backend.DTOs.ObraMateriales
         public decimal Cantidad { get; set; }
         public decimal CantidadRetirada { get; set; }
         public decimal CantidadDisponible { get; set; }
+
+        /// <summary>Precio unitario de esta compra.</summary>
+        public decimal PrecioUnitario { get; set; }
+
+        /// <summary>Costo del registro: Cantidad x PrecioUnitario, redondeado a pesos con dos decimales.</summary>
+        public decimal CostoTotal => Math.Round(Cantidad * PrecioUnitario, 2);
+
+        /// <summary>
+        /// Solo en la respuesta de registrar o editar: aviso cuando, con este registro,
+        /// los materiales superan el presupuesto de la obra. El registro sí se guarda.
+        /// </summary>
+        public string? AdvertenciaPresupuesto { get; set; }
+
         public string Estado { get; set; } = string.Empty;
         public DateTime FechaRegistro { get; set; }
         public string RegistradoPor { get; set; } = string.Empty;
@@ -104,5 +125,23 @@ namespace civix_backend.DTOs.ObraMateriales
         public DateTime Fecha { get; set; }
         public decimal Total { get; set; }
         public string Estado { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Control financiero de la obra (GET /api/obras/{obraId}/materiales/resumen-financiero).
+    /// Presupuesto: el de la obra, que al aprobar la cotización toma su total.
+    /// Ejecutado: suma del costo de todos los materiales registrados, desde que se piden.
+    /// </summary>
+    public class ResumenFinancieroObraDto
+    {
+        public int ObraId { get; set; }
+        public decimal Presupuesto { get; set; }
+        public int? CotizacionId { get; set; }
+        public string? CotizacionNumero { get; set; }
+        public decimal Ejecutado { get; set; }
+        public decimal Saldo { get; set; }
+        public decimal PorcentajeEjecutado { get; set; }
+        public bool Excedido { get; set; }
+        public int MaterialesSinPrecio { get; set; }
     }
 }

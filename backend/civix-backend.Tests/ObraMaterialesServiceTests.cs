@@ -8,7 +8,7 @@ using static civix_backend.Tests.Infraestructura.BaseDatosPrueba;
 
 namespace civix_backend.Tests
 {
-    /// <summary>RF-006, RF-007 y RF-016 (CP-014 y CP-015); reglas RN-002 y RN-006.</summary>
+    /// <summary>RF-006, RF-007 y RF-016 (CP-014 y CP-015); reglas RN-002 y RN-006; control financiero de materiales.</summary>
     public class ObraMaterialesServiceTests : IDisposable
     {
         private readonly BaseDatosPrueba _bd = new();
@@ -127,6 +127,114 @@ namespace civix_backend.Tests
 
             Assert.Equal(StatusCodes.Status400BadRequest, resultado.CodigoError);
             Assert.Equal("Solo se puede retirar material que esté \"En bodega\".", resultado.Mensaje);
+        }
+
+        // ---------- Control financiero ----------
+
+        /// <summary>Fija el presupuesto de la obra y el precio de catálogo del material de la prueba.</summary>
+        private void PrepararPresupuesto(decimal presupuesto, decimal precioCatalogo)
+        {
+            using var ctx = _bd.NuevoContexto();
+            ctx.Obras.Single(o => o.Id == _obraId).Presupuesto = presupuesto;
+            ctx.Materiales.Single(m => m.Id == _materialId).PrecioUnitario = precioCatalogo;
+            ctx.SaveChanges();
+        }
+
+        [Fact]
+        public async Task Registrar_SinPrecio_UsaElPrecioDelCatalogoYCalculaElCosto()
+        {
+            PrepararPresupuesto(1_000_000m, 32_000m);
+
+            var material = await RegistrarMaterial(10, EstadosMaterial.Pedido);
+
+            Assert.Equal(32_000m, material.PrecioUnitario);
+            Assert.Equal(320_000m, material.CostoTotal);
+            Assert.Null(material.AdvertenciaPresupuesto);
+        }
+
+        [Fact]
+        public async Task Registrar_ConPrecio_UsaElPrecioIndicado()
+        {
+            PrepararPresupuesto(1_000_000m, 32_000m);
+
+            var resultado = await Servicio().RegistrarAsync(Ingeniero, _obraId, new RegistrarObraMaterialDto
+            {
+                MaterialId = _materialId, Cantidad = 10, Estado = EstadosMaterial.EnBodega, PrecioUnitario = 30_500m
+            });
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+            Assert.Equal(30_500m, resultado.Dato!.PrecioUnitario);
+            Assert.Equal(305_000m, resultado.Dato.CostoTotal);
+        }
+
+        [Fact]
+        public async Task ResumenFinanciero_RestaDelPresupuestoTodosLosMaterialesDesdeQueSePiden()
+        {
+            PrepararPresupuesto(1_000_000m, 20_000m);
+            await RegistrarMaterial(10, EstadosMaterial.Pedido);
+            await RegistrarMaterial(5, EstadosMaterial.EnBodega);
+
+            var resultado = await Servicio().ObtenerResumenFinancieroAsync(Ingeniero, _obraId);
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+            Assert.Equal(1_000_000m, resultado.Dato!.Presupuesto);
+            Assert.Equal(300_000m, resultado.Dato.Ejecutado);
+            Assert.Equal(700_000m, resultado.Dato.Saldo);
+            Assert.Equal(30m, resultado.Dato.PorcentajeEjecutado);
+            Assert.False(resultado.Dato.Excedido);
+        }
+
+        [Fact]
+        public async Task Registrar_QueSuperaElPresupuesto_SeGuardaConAdvertencia()
+        {
+            PrepararPresupuesto(100_000m, 20_000m);
+
+            var material = await RegistrarMaterial(10, EstadosMaterial.Pedido);
+
+            Assert.Equal("Atención: con este material, los costos de la obra superan su presupuesto en $ 100.000.",
+                material.AdvertenciaPresupuesto);
+
+            var resumen = await Servicio().ObtenerResumenFinancieroAsync(Ingeniero, _obraId);
+            Assert.Equal(-100_000m, resumen.Dato!.Saldo);
+            Assert.True(resumen.Dato.Excedido);
+        }
+
+        [Fact]
+        public async Task Actualizar_ElPrecio_RecalculaElCostoYElSaldo()
+        {
+            PrepararPresupuesto(1_000_000m, 20_000m);
+            var material = await RegistrarMaterial(10, EstadosMaterial.Pedido);
+
+            var resultado = await Servicio().ActualizarAsync(Ingeniero, _obraId, material.Id, new ActualizarObraMaterialDto
+            {
+                Cantidad = 10, Estado = EstadosMaterial.Pedido, PrecioUnitario = 25_000m
+            });
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+            Assert.Equal(250_000m, resultado.Dato!.CostoTotal);
+
+            var resumen = await Servicio().ObtenerResumenFinancieroAsync(Ingeniero, _obraId);
+            Assert.Equal(750_000m, resumen.Dato!.Saldo);
+        }
+
+        [Fact]
+        public async Task CambiarElPrecioDelCatalogo_NoAlteraLosCostosYaRegistrados()
+        {
+            PrepararPresupuesto(1_000_000m, 20_000m);
+            await RegistrarMaterial(10, EstadosMaterial.Pedido);
+
+            PrepararPresupuesto(1_000_000m, 50_000m);
+
+            var resumen = await Servicio().ObtenerResumenFinancieroAsync(Ingeniero, _obraId);
+            Assert.Equal(200_000m, resumen.Dato!.Ejecutado);
+        }
+
+        [Fact]
+        public async Task ResumenFinanciero_DeUnaObraNoAsignada_EsProhibido()
+        {
+            var resultado = await Servicio().ObtenerResumenFinancieroAsync(OtroIngeniero, _obraId);
+
+            Assert.Equal(StatusCodes.Status403Forbidden, resultado.CodigoError);
         }
 
         [Fact]

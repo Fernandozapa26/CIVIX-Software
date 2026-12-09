@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { obtenerMensajeError } from '../../../../core/utils/http-error';
 import { Material } from '../../materiales.models';
-import { MaterialesService } from '../../materiales.service';
+import { formatearMoneda, MaterialesService } from '../../materiales.service';
 
 /** Unidades sugeridas; el campo admite cualquier texto. */
 const UNIDADES_SUGERIDAS = [
@@ -33,6 +33,7 @@ export class CatalogoMateriales {
   private readonly fb = inject(FormBuilder);
 
   readonly unidades = UNIDADES_SUGERIDAS;
+  readonly formatearMoneda = formatearMoneda;
 
   readonly materiales = signal<Material[]>([]);
   readonly cargando = signal(false);
@@ -64,6 +65,7 @@ export class CatalogoMateriales {
     nombre: ['', [Validators.required, Validators.maxLength(150)]],
     unidadMedida: ['', [Validators.required, Validators.maxLength(30)]],
     descripcion: ['', Validators.maxLength(500)],
+    precioUnitario: [0, [Validators.required, Validators.min(0)]],
   });
 
   constructor() {
@@ -88,7 +90,7 @@ export class CatalogoMateriales {
 
   abrirNuevo(): void {
     this.editando.set(null);
-    this.formulario.reset({ nombre: '', unidadMedida: '', descripcion: '' });
+    this.formulario.reset({ nombre: '', unidadMedida: '', descripcion: '', precioUnitario: 0 });
     this.abrirFormulario();
   }
 
@@ -98,6 +100,7 @@ export class CatalogoMateriales {
       nombre: material.nombre,
       unidadMedida: material.unidadMedida,
       descripcion: material.descripcion ?? '',
+      precioUnitario: material.precioUnitario,
     });
     this.abrirFormulario();
   }
@@ -119,6 +122,7 @@ export class CatalogoMateriales {
       nombre: valores.nombre.trim(),
       unidadMedida: valores.unidadMedida.trim(),
       descripcion: valores.descripcion.trim() || null,
+      precioUnitario: Number(valores.precioUnitario),
     };
     const material = this.editando();
 
