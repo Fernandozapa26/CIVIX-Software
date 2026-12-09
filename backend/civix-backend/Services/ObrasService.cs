@@ -127,22 +127,62 @@ namespace civix_backend.Services
             if (!await _accesoObras.PuedeAccederAObraAsync(usuario, id))
                 return ResultadoOperacion<bool>.Prohibido("No tienes acceso a esta obra.");
 
-            var tieneAvances = await _context.Avances.AnyAsync(a => a.ObraId == id);
-            var tieneMateriales = await _context.ObraMateriales.AnyAsync(m => m.ObraId == id);
-            var tieneCotizaciones = await _context.Cotizaciones.AnyAsync(c => c.ObraId == id);
+            // Para conservar el historial, la obra no se elimina si otros registros dependen de ella.
+            // Se dice exactamente cuáles, para que el usuario sepa qué la está bloqueando.
+            var motivos = new List<string>();
 
-            if (tieneAvances || tieneMateriales || tieneCotizaciones)
+            var avances = await _context.Avances.CountAsync(a => a.ObraId == id);
+            if (avances > 0)
+                motivos.Add(avances == 1 ? "1 avance registrado" : $"{avances} avances registrados");
+
+            var materiales = await _context.ObraMateriales.CountAsync(m => m.ObraId == id);
+            if (materiales > 0)
+                motivos.Add(materiales == 1 ? "1 material registrado" : $"{materiales} materiales registrados");
+
+            var cotizaciones = await _context.Cotizaciones
+                .Where(c => c.ObraId == id)
+                .Select(c => c.Numero)
+                .ToListAsync();
+            if (cotizaciones.Count > 0)
+                motivos.Add(cotizaciones.Count == 1
+                    ? $"la cotización {cotizaciones[0]} vinculada"
+                    : $"las cotizaciones {string.Join(", ", cotizaciones)} vinculadas");
+
+            var retirosRecibidos = await _context.RetirosMaterial.CountAsync(r => r.ObraDestinoId == id);
+            if (retirosRecibidos > 0)
+                motivos.Add(retirosRecibidos == 1
+                    ? "1 retiro de material de otra obra con destino a esta"
+                    : $"{retirosRecibidos} retiros de material de otras obras con destino a esta");
+
+            if (motivos.Count > 0)
                 return ResultadoOperacion<bool>.Conflicto(
-                    "No se puede eliminar la obra porque tiene avances, materiales o cotizaciones asociadas.");
+                    $"No se puede eliminar la obra porque tiene {UnirMotivos(motivos)}. " +
+                    "Estos registros forman parte del historial de la obra.");
 
             // Las asignaciones de cliente y responsable se borran junto con la obra.
             var asignaciones = await _context.ObraUsuarios.Where(ou => ou.ObraId == id).ToListAsync();
             _context.ObraUsuarios.RemoveRange(asignaciones);
             _context.Obras.Remove(obra);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Respaldo por si la base tiene otra relación con la obra que no se verificó arriba.
+                return ResultadoOperacion<bool>.Conflicto(
+                    "No se puede eliminar la obra porque otros registros del sistema dependen de ella.");
+            }
 
             return ResultadoOperacion<bool>.Ok(true);
         }
+
+        /// <summary>"a", "a y b", "a, b y c".</summary>
+        private static string UnirMotivos(IReadOnlyList<string> motivos) =>
+            motivos.Count == 1
+                ? motivos[0]
+                : string.Join(", ", motivos.Take(motivos.Count - 1)) + " y " + motivos[^1];
 
         /// <summary>
         /// Asigna el cliente y el ingeniero responsable de la obra en dbo.ObraUsuarios.
