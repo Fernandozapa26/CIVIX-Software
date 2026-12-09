@@ -29,6 +29,16 @@ namespace civix_backend.Controllers
             return Responder(await _servicio.ListarPorObraAsync(User, obraId));
         }
 
+        /// <summary>
+        /// GET /api/obras/{obraId}/materiales/resumen-financiero — presupuesto de la obra,
+        /// costo ejecutado en materiales y saldo disponible.
+        /// </summary>
+        [HttpGet("resumen-financiero")]
+        public async Task<IActionResult> ResumenFinanciero(int obraId)
+        {
+            return Responder(await _servicio.ObtenerResumenFinancieroAsync(User, obraId));
+        }
+
         /// <summary>POST /api/obras/{obraId}/materiales — RF-006.</summary>
         [HttpPost]
         public async Task<IActionResult> Registrar(int obraId, [FromBody] RegistrarObraMaterialDto dto)
@@ -40,7 +50,7 @@ namespace civix_backend.Controllers
             return Ok(new { Mensaje = "Material registrado en la obra.", Datos = resultado.Dato });
         }
 
-        /// <summary>PUT /api/obras/{obraId}/materiales/{id} — cantidad, estado y cotización.</summary>
+        /// <summary>PUT /api/obras/{obraId}/materiales/{id} — cantidad, precio, estado y cotización.</summary>
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Actualizar(int obraId, int id, [FromBody] ActualizarObraMaterialDto dto)
         {

@@ -31,6 +31,14 @@ namespace civix_backend.Tests
         }
 
         [Fact]
+        public void ElResumenFinancieroDeMaterialesEsSoloParaAdministradorEIngeniero()
+        {
+            // El cliente no ve presupuesto, ejecutado ni saldo de la obra.
+            Assert.Equal(RolesSistema.Gestion, RolesDe(typeof(ObraMaterialesController)));
+            Assert.Null(RolesDe(typeof(ObraMaterialesController).GetMethod(nameof(ObraMaterialesController.ResumenFinanciero))!));
+        }
+
+        [Fact]
         public void UsuariosEsSoloParaElAdministrador()
         {
             Assert.Equal(RolesSistema.Administrador, RolesDe(typeof(UsuariosController)));

@@ -16,6 +16,12 @@ namespace civix_backend.Models
 
         public decimal Cantidad { get; set; }
 
+        /// <summary>
+        /// Precio unitario de esta compra (script 007). Se sugiere el del catálogo y se guarda aquí
+        /// para que un cambio posterior en el catálogo no altere los costos ya registrados.
+        /// </summary>
+        public decimal PrecioUnitario { get; set; }
+
         public string Estado { get; set; } = EstadosMaterial.Pedido;
 
         public DateTime FechaRegistro { get; set; }

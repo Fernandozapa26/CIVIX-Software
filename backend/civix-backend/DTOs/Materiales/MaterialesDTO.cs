@@ -18,5 +18,8 @@ namespace civix_backend.DTOs.Materiales
         [StringLength(500)]
         public string? Descripcion { get; set; }
 
+        [Range(0, 999999999999, ErrorMessage = "El precio unitario no puede ser negativo.")]
+        public decimal PrecioUnitario { get; set; }
+
     }
 }

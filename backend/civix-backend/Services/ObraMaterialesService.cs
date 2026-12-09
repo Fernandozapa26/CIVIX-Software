@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using civix_backend.Data;
@@ -14,6 +15,9 @@ namespace civix_backend.Services
     /// - Al registrar o editar, el estado puede ser "Pedido" o "En bodega".
     /// - Solo se retira material "En bodega" y nunca más de lo disponible.
     /// - Cuando lo disponible llega a cero, el estado pasa solo a "Retirado".
+    /// - Cada registro guarda su precio unitario (por defecto el del catálogo); su costo
+    ///   (Cantidad x PrecioUnitario) se resta del presupuesto de la obra desde que se pide.
+    ///   Si se supera el presupuesto, el registro se guarda y se devuelve una advertencia.
     /// </summary>
     public class ObraMaterialesService
     {
@@ -97,8 +101,10 @@ namespace civix_backend.Services
             if (!EstadosMaterial.Seleccionables.Contains(dto.Estado))
                 return ResultadoOperacion<ObraMaterialDto>.Invalido("El estado debe ser \"Pedido\" o \"En bodega\".");
 
-            var materialActivo = await _context.Materiales.AnyAsync(m => m.Id == dto.MaterialId && m.Activo);
-            if (!materialActivo)
+            var material = await _context.Materiales
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m => m.Id == dto.MaterialId && m.Activo);
+            if (material is null)
                 return ResultadoOperacion<ObraMaterialDto>.Invalido("El material no existe o está desactivado.");
 
             if (dto.CotizacionId is not null &&
@@ -111,6 +117,7 @@ namespace civix_backend.Services
                 MaterialId = dto.MaterialId,
                 CotizacionId = dto.CotizacionId,
                 Cantidad = dto.Cantidad,
+                PrecioUnitario = dto.PrecioUnitario ?? material.PrecioUnitario,
                 Estado = dto.Estado,
                 FechaRegistro = DateTime.Now,
                 RegistradoPorUsuarioId = usuarioId.Value
@@ -119,7 +126,7 @@ namespace civix_backend.Services
             _context.ObraMateriales.Add(registro);
             await _context.SaveChangesAsync();
 
-            return ResultadoOperacion<ObraMaterialDto>.Ok(await ObtenerDtoAsync(registro.Id));
+            return ResultadoOperacion<ObraMaterialDto>.Ok(await ObtenerDtoConAdvertenciaAsync(registro.Id, obraId));
         }
 
         public async Task<ResultadoOperacion<ObraMaterialDto>> ActualizarAsync(
@@ -155,13 +162,19 @@ namespace civix_backend.Services
 
             registro.Cantidad = dto.Cantidad;
             registro.CotizacionId = dto.CotizacionId;
+
+            if (dto.PrecioUnitario is not null)
+            {
+                registro.PrecioUnitario = dto.PrecioUnitario.Value;
+            }
+
             registro.Estado = retirado > 0 && dto.Cantidad == retirado
                 ? EstadosMaterial.Retirado
                 : dto.Estado;
 
             await _context.SaveChangesAsync();
 
-            return ResultadoOperacion<ObraMaterialDto>.Ok(await ObtenerDtoAsync(registro.Id));
+            return ResultadoOperacion<ObraMaterialDto>.Ok(await ObtenerDtoConAdvertenciaAsync(registro.Id, obraId));
         }
 
         public async Task<ResultadoOperacion<bool>> EliminarAsync(ClaimsPrincipal usuario, int obraId, int id)
@@ -183,6 +196,69 @@ namespace civix_backend.Services
             await _context.SaveChangesAsync();
 
             return ResultadoOperacion<bool>.Ok(true);
+        }
+
+        // ---------- Control financiero ----------
+
+        /// <summary>
+        /// Presupuesto, ejecutado y saldo de la obra. El presupuesto es el de la obra, que al aprobar
+        /// la cotización toma su total; no se modifica: el saldo se calcula cada vez.
+        /// </summary>
+        public async Task<ResultadoOperacion<ResumenFinancieroObraDto>> ObtenerResumenFinancieroAsync(
+            ClaimsPrincipal usuario, int obraId)
+        {
+            var error = await ValidarObraAsync<ResumenFinancieroObraDto>(usuario, obraId);
+            if (error is not null) return error;
+
+            return ResultadoOperacion<ResumenFinancieroObraDto>.Ok(await CalcularResumenFinancieroAsync(obraId));
+        }
+
+        private async Task<ResumenFinancieroObraDto> CalcularResumenFinancieroAsync(int obraId)
+        {
+            var presupuesto = await _context.Obras
+                .Where(o => o.Id == obraId)
+                .Select(o => o.Presupuesto)
+                .FirstAsync();
+
+            var cotizacion = await _context.Cotizaciones
+                .AsNoTracking()
+                .Where(c => c.ObraId == obraId && c.Activo && c.Estado == EstadosCotizacion.Aprobada)
+                .OrderByDescending(c => c.FechaDecision)
+                .Select(c => new { c.Id, c.Numero })
+                .FirstOrDefaultAsync();
+
+            // Los costos se suman en memoria: así el cálculo es idéntico en SQL Server y en las pruebas.
+            var registros = await _context.ObraMateriales
+                .AsNoTracking()
+                .Where(om => om.ObraId == obraId)
+                .Select(om => new { om.Cantidad, om.PrecioUnitario })
+                .ToListAsync();
+
+            var ejecutado = registros.Sum(r => Math.Round(r.Cantidad * r.PrecioUnitario, 2));
+            var saldo = presupuesto - ejecutado;
+
+            return new ResumenFinancieroObraDto
+            {
+                ObraId = obraId,
+                Presupuesto = presupuesto,
+                CotizacionId = cotizacion?.Id,
+                CotizacionNumero = cotizacion?.Numero,
+                Ejecutado = ejecutado,
+                Saldo = saldo,
+                PorcentajeEjecutado = presupuesto > 0 ? Math.Round(ejecutado / presupuesto * 100, 1) : 0m,
+                Excedido = saldo < 0,
+                MaterialesSinPrecio = registros.Count(r => r.PrecioUnitario == 0)
+            };
+        }
+
+        /// <summary>Formato de pesos colombianos sin depender de la configuración regional: $ 1.234.567.</summary>
+        public static string FormatearPesos(decimal valor)
+        {
+            var texto = Math.Abs(Math.Round(valor, 0))
+                .ToString("#,##0", CultureInfo.InvariantCulture)
+                .Replace(',', '.');
+
+            return (valor < 0 ? "-$ " : "$ ") + texto;
         }
 
         // ---------- Retiros ----------
@@ -294,6 +370,21 @@ namespace civix_backend.Services
             return await ProyectarMateriales(_context.ObraMateriales.Where(om => om.Id == id)).FirstAsync();
         }
 
+        /// <summary>El registro guardado y, si con él se supera el presupuesto, la advertencia.</summary>
+        private async Task<ObraMaterialDto> ObtenerDtoConAdvertenciaAsync(int id, int obraId)
+        {
+            var dto = await ObtenerDtoAsync(id);
+            var resumen = await CalcularResumenFinancieroAsync(obraId);
+
+            if (resumen.Excedido && dto.CostoTotal > 0)
+            {
+                dto.AdvertenciaPresupuesto =
+                    $"Atención: con este material, los costos de la obra superan su presupuesto en {FormatearPesos(-resumen.Saldo)}.";
+            }
+
+            return dto;
+        }
+
         private static IQueryable<ObraMaterialDto> ProyectarMateriales(IQueryable<ObraMaterial> consulta)
         {
             return consulta
@@ -309,6 +400,7 @@ namespace civix_backend.Services
                     CotizacionId = om.CotizacionId,
                     CotizacionNumero = om.Cotizacion != null ? om.Cotizacion.Numero : null,
                     Cantidad = om.Cantidad,
+                    PrecioUnitario = om.PrecioUnitario,
                     CantidadRetirada = om.Retiros.Sum(r => (decimal?)r.Cantidad) ?? 0m,
                     CantidadDisponible = om.Cantidad - (om.Retiros.Sum(r => (decimal?)r.Cantidad) ?? 0m),
                     Estado = om.Estado,
