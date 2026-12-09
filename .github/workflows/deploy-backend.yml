@@ -2,10 +2,9 @@
 # cada vez que se fusiona en main un cambio dentro de backend/civix-backend.
 # También se puede ejecutar a mano desde la pestaña Actions (Run workflow).
 #
-# Secretos necesarios en GitHub (Settings > Secrets and variables > Actions):
-#   AZURE_CLIENT_ID        -> Id. de cliente de la identidad administrada oidc-msi-b043
-#   AZURE_TENANT_ID        -> Id. de inquilino (tenant) de Microsoft Entra
-#   AZURE_SUBSCRIPTION_ID  -> Id. de la suscripción Azure for Students
+# Secretos en GitHub (Settings > Secrets and variables > Actions), creados por el
+# Centro de implementación de Azure para la identidad administrada oidc-msi-b043:
+#   AZUREAPPSERVICE_CLIENTID_...  AZUREAPPSERVICE_TENANTID_...  AZUREAPPSERVICE_SUBSCRIPTIONID_...
 # No se guardan contraseñas: el inicio de sesión en Azure usa OIDC (credencial federada).
 
 name: Desplegar backend en Azure
@@ -39,9 +38,9 @@ jobs:
       - name: Iniciar sesión en Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_5A14F4CFFB3A4AED891F4534F721A804 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_7AF239723D284DD2B691994368AD8F40 }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_E200F79245914AD492CD77E5A70AE8C5 }}
 
       - name: Desplegar en App Service
         uses: azure/webapps-deploy@v3
