@@ -25,11 +25,12 @@ namespace civix_backend.Services
 
         // ---------- Consultas ----------
 
-        public async Task<List<ObraDto>> ListarAsync(ClaimsPrincipal usuario)
+        /// <summary>Obras activas o, con <paramref name="archivadas"/> en true, las de "Obras archivadas".</summary>
+        public async Task<List<ObraDto>> ListarAsync(ClaimsPrincipal usuario, bool archivadas = false)
         {
             var permitidas = await _accesoObras.ObtenerObrasPermitidasAsync(usuario);
 
-            var consulta = _context.Obras.AsNoTracking();
+            var consulta = _context.Obras.AsNoTracking().Where(o => o.Archivada == archivadas);
 
             if (permitidas is not null)
             {
@@ -103,6 +104,9 @@ namespace civix_backend.Services
             if (!await _accesoObras.PuedeAccederAObraAsync(usuario, id))
                 return ResultadoOperacion<ObraDto>.Prohibido("No tienes acceso a esta obra.");
 
+            if (obra.Archivada)
+                return ResultadoOperacion<ObraDto>.Conflicto("La obra está archivada. Restáurala para poder editarla.");
+
             await using var transaccion = await _context.Database.BeginTransactionAsync();
 
             CopiarDatos(dto, obra);
@@ -126,6 +130,12 @@ namespace civix_backend.Services
 
             if (!await _accesoObras.PuedeAccederAObraAsync(usuario, id))
                 return ResultadoOperacion<bool>.Prohibido("No tienes acceso a esta obra.");
+
+            // Una obra activa no se borra: primero se archiva. Solo desde "Obras archivadas"
+            // se puede eliminar de forma definitiva.
+            if (!obra.Archivada)
+                return ResultadoOperacion<bool>.Conflicto(
+                    "Solo se pueden eliminar definitivamente las obras archivadas. Archiva la obra primero.");
 
             // Para conservar el historial, la obra no se elimina si otros registros dependen de ella.
             // Se dice exactamente cuáles, para que el usuario sepa qué la está bloqueando.
@@ -176,6 +186,51 @@ namespace civix_backend.Services
             }
 
             return ResultadoOperacion<bool>.Ok(true);
+        }
+
+        /// <summary>
+        /// Archiva la obra: sale de las listas, del inicio y de los selectores, pero conserva todo su
+        /// historial (avances, fotos, materiales y cotización) y se puede restaurar.
+        /// </summary>
+        public async Task<ResultadoOperacion<ObraDto>> ArchivarAsync(ClaimsPrincipal usuario, int id)
+        {
+            var obra = await _context.Obras.FirstOrDefaultAsync(o => o.Id == id);
+            if (obra is null)
+                return ResultadoOperacion<ObraDto>.NoEncontrado("La obra no existe.");
+
+            if (!await _accesoObras.PuedeAccederAObraAsync(usuario, id))
+                return ResultadoOperacion<ObraDto>.Prohibido("No tienes acceso a esta obra.");
+
+            if (obra.Archivada)
+                return ResultadoOperacion<ObraDto>.Conflicto("La obra ya está archivada.");
+
+            obra.Archivada = true;
+            obra.FechaArchivado = DateTime.Now;
+            obra.ArchivadaPorUsuarioId = AccesoObrasService.ObtenerUsuarioId(usuario);
+            await _context.SaveChangesAsync();
+
+            return await ObtenerAsync(usuario, id);
+        }
+
+        /// <summary>Devuelve una obra archivada a la lista de obras activas.</summary>
+        public async Task<ResultadoOperacion<ObraDto>> RestaurarAsync(ClaimsPrincipal usuario, int id)
+        {
+            var obra = await _context.Obras.FirstOrDefaultAsync(o => o.Id == id);
+            if (obra is null)
+                return ResultadoOperacion<ObraDto>.NoEncontrado("La obra no existe.");
+
+            if (!await _accesoObras.PuedeAccederAObraAsync(usuario, id))
+                return ResultadoOperacion<ObraDto>.Prohibido("No tienes acceso a esta obra.");
+
+            if (!obra.Archivada)
+                return ResultadoOperacion<ObraDto>.Conflicto("La obra no está archivada.");
+
+            obra.Archivada = false;
+            obra.FechaArchivado = null;
+            obra.ArchivadaPorUsuarioId = null;
+            await _context.SaveChangesAsync();
+
+            return await ObtenerAsync(usuario, id);
         }
 
         /// <summary>"a", "a y b", "a, b y c".</summary>
@@ -304,6 +359,18 @@ namespace civix_backend.Services
                 .GroupBy(a => a.ObraId)
                 .ToDictionary(g => g.Key, g => g.First().Imagenes[0]);
 
+            var idsArchivadores = obras
+                .Where(o => o.ArchivadaPorUsuarioId.HasValue)
+                .Select(o => o.ArchivadaPorUsuarioId!.Value)
+                .Distinct()
+                .ToList();
+            var archivadores = idsArchivadores.Count == 0
+                ? new Dictionary<int, string>()
+                : await _context.Usuarios
+                    .AsNoTracking()
+                    .Where(u => idsArchivadores.Contains(u.Id))
+                    .ToDictionaryAsync(u => u.Id, u => u.Nombre);
+
             return obras.Select(o =>
             {
                 var cliente = asignaciones.FirstOrDefault(a => a.ObraId == o.Id && a.Roles.Contains(RolesSistema.Cliente));
@@ -327,7 +394,12 @@ namespace civix_backend.Services
                     ClienteNombre = cliente?.Nombre ?? o.Cliente,
                     ResponsableId = responsable?.UsuarioId,
                     ResponsableNombre = responsable?.Nombre,
-                    ImagenPortada = portadas.GetValueOrDefault(o.Id)
+                    ImagenPortada = portadas.GetValueOrDefault(o.Id),
+                    Archivada = o.Archivada,
+                    FechaArchivado = o.FechaArchivado,
+                    ArchivadaPorNombre = o.ArchivadaPorUsuarioId is int quien
+                        ? archivadores.GetValueOrDefault(quien)
+                        : null
                 };
             }).ToList();
         }

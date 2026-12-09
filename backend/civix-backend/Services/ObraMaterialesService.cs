@@ -36,7 +36,8 @@ namespace civix_backend.Services
         {
             var permitidas = await _accesoObras.ObtenerObrasPermitidasAsync(usuario);
 
-            var consulta = _context.Obras.AsNoTracking();
+            // Los selectores solo ofrecen obras activas.
+            var consulta = _context.Obras.AsNoTracking().Where(o => !o.Archivada);
 
             if (permitidas is not null)
             {
@@ -91,7 +92,7 @@ namespace civix_backend.Services
         public async Task<ResultadoOperacion<ObraMaterialDto>> RegistrarAsync(
             ClaimsPrincipal usuario, int obraId, RegistrarObraMaterialDto dto)
         {
-            var error = await ValidarObraAsync<ObraMaterialDto>(usuario, obraId);
+            var error = await ValidarObraAsync<ObraMaterialDto>(usuario, obraId, paraModificar: true);
             if (error is not null) return error;
 
             var usuarioId = AccesoObrasService.ObtenerUsuarioId(usuario);
@@ -132,7 +133,7 @@ namespace civix_backend.Services
         public async Task<ResultadoOperacion<ObraMaterialDto>> ActualizarAsync(
             ClaimsPrincipal usuario, int obraId, int id, ActualizarObraMaterialDto dto)
         {
-            var error = await ValidarObraAsync<ObraMaterialDto>(usuario, obraId);
+            var error = await ValidarObraAsync<ObraMaterialDto>(usuario, obraId, paraModificar: true);
             if (error is not null) return error;
 
             var registro = await _context.ObraMateriales
@@ -179,7 +180,7 @@ namespace civix_backend.Services
 
         public async Task<ResultadoOperacion<bool>> EliminarAsync(ClaimsPrincipal usuario, int obraId, int id)
         {
-            var error = await ValidarObraAsync<bool>(usuario, obraId);
+            var error = await ValidarObraAsync<bool>(usuario, obraId, paraModificar: true);
             if (error is not null) return error;
 
             var registro = await _context.ObraMateriales
@@ -310,10 +311,10 @@ namespace civix_backend.Services
             if (registro is null)
                 return ResultadoOperacion<ObraMaterialDto>.NoEncontrado("El material a retirar no existe.");
 
-            var errorOrigen = await ValidarObraAsync<ObraMaterialDto>(usuario, registro.ObraId);
+            var errorOrigen = await ValidarObraAsync<ObraMaterialDto>(usuario, registro.ObraId, paraModificar: true);
             if (errorOrigen is not null) return errorOrigen;
 
-            var errorDestino = await ValidarObraAsync<ObraMaterialDto>(usuario, dto.ObraDestinoId);
+            var errorDestino = await ValidarObraAsync<ObraMaterialDto>(usuario, dto.ObraDestinoId, paraModificar: true);
             if (errorDestino is not null) return errorDestino;
 
             if (registro.Estado != EstadosMaterial.EnBodega)
@@ -354,10 +355,20 @@ namespace civix_backend.Services
 
         // ---------- Auxiliares ----------
 
-        private async Task<ResultadoOperacion<T>?> ValidarObraAsync<T>(ClaimsPrincipal usuario, int obraId)
+        private async Task<ResultadoOperacion<T>?> ValidarObraAsync<T>(
+            ClaimsPrincipal usuario, int obraId, bool paraModificar = false)
         {
-            if (!await _context.Obras.AnyAsync(o => o.Id == obraId))
+            var obra = await _context.Obras
+                .AsNoTracking()
+                .Where(o => o.Id == obraId)
+                .Select(o => new { o.Archivada })
+                .FirstOrDefaultAsync();
+            if (obra is null)
                 return ResultadoOperacion<T>.NoEncontrado("La obra no existe.");
+
+            // Una obra archivada se puede consultar, pero no recibe cambios hasta que se restaure.
+            if (paraModificar && obra.Archivada)
+                return ResultadoOperacion<T>.Conflicto("La obra está archivada. Restáurala para registrar cambios.");
 
             if (!await _accesoObras.PuedeAccederAObraAsync(usuario, obraId))
                 return ResultadoOperacion<T>.Prohibido("No tienes acceso a esta obra.");

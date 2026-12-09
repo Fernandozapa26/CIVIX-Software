@@ -7,6 +7,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 ## [Unreleased]
 
 ### Added
+- Obras archivadas: el botón Eliminar de una obra la pasa a la sección "Obras archivadas" en lugar de borrarla. La obra conserva su historial, sale de las listas, del inicio y de los selectores, y se puede restaurar. Desde Archivadas se puede eliminar definitivamente una obra sin historial. Endpoints `POST /api/obras/{id}/archivar`, `POST /api/obras/{id}/restaurar` y `GET /api/obras?archivadas=true`; script `database/scripts/009_obras_archivadas.sql` (#38).
 - Cuando el avance de una obra llega al 100 %, la obra pasa automáticamente a "Finalizada"; si después baja del 100 % (se corrige o elimina el último avance), vuelve a "En ejecución" (#36).
 - Scripts de verificación en `scripts/verificacion`: medición de tiempos de respuesta (RNF-008) y prueba de
   respaldo y restauración en una base aparte (DAT-06), con informes en `docs/evidence/resultados` (#28).

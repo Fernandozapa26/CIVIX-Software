@@ -38,6 +38,10 @@ namespace civix_backend.Data.Configurations
             entity.Property(o => o.FechaCreacion)
                   .HasColumnType("datetime2")
                   .HasDefaultValueSql("SYSDATETIME()");
+
+            entity.Property(o => o.Archivada).HasDefaultValue(false);
+            entity.Property(o => o.FechaArchivado).HasColumnType("datetime2");
+            entity.Property(o => o.ArchivadaPorUsuarioId);
         }
     }
 }

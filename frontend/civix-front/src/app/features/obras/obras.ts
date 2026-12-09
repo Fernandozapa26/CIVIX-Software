@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
 import {
   AbstractControl,
@@ -54,6 +54,12 @@ export class Obras implements OnInit {
   protected readonly ingenieros = signal<UsuarioOpcion[]>([]);
 
   protected readonly obras = signal<Obra[]>([]);
+  /** Obras de la sección "Obras archivadas" (no se borran: se pueden restaurar). */
+  protected readonly archivadas = signal<Obra[]>([]);
+  /** Lista que se está viendo: obras activas o archivadas. */
+  protected readonly vista = signal<'activas' | 'archivadas'>('activas');
+  /** Mensaje de confirmación (por ejemplo, "Se archivó la obra…"). */
+  protected readonly aviso = signal<string | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Error devuelto por la API al guardar; se muestra dentro de la ventana del formulario. */
@@ -69,6 +75,9 @@ export class Obras implements OnInit {
   /** Obra abierta en la ventana de detalle y obra pendiente de confirmar su eliminación. */
   protected readonly obraDetalle = signal<Obra | null>(null);
   protected readonly obraAEliminar = signal<Obra | null>(null);
+  /** Obra pendiente de confirmar que se archive. */
+  protected readonly obraAArchivar = signal<Obra | null>(null);
+  protected readonly archivando = signal(false);
   /** Motivo por el que la API no dejó eliminar la obra; se muestra dentro de la ventana de confirmación. */
   protected readonly errorEliminar = signal<string | null>(null);
   protected readonly eliminando = signal(false);
@@ -91,8 +100,10 @@ export class Obras implements OnInit {
 
   protected readonly obrasFiltradas = computed(() => {
     const term = this.busqueda().trim().toLowerCase();
-    const filtro = this.filtro();
-    return this.obras().filter((o) => {
+    const enArchivadas = this.vista() === 'archivadas';
+    // En "Obras archivadas" no se filtra por estado: se muestran todas las archivadas.
+    const filtro = enArchivadas ? 'Todas' : this.filtro();
+    return (enArchivadas ? this.archivadas() : this.obras()).filter((o) => {
       const matchFiltro =
         filtro === 'Todas' ||
         (filtro === 'En ejecución' && o.estado === 'En ejecución') ||
@@ -136,9 +147,10 @@ export class Obras implements OnInit {
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
-    this.service.listar().subscribe({
-      next: (data) => {
-        this.obras.set(data);
+    forkJoin({ activas: this.service.listar(), archivadas: this.service.listar(true) }).subscribe({
+      next: ({ activas, archivadas }) => {
+        this.obras.set(activas);
+        this.archivadas.set(archivadas);
         this.cargando.set(false);
       },
       error: () => {
@@ -218,9 +230,55 @@ export class Obras implements OnInit {
     this.editar(obra);
   }
 
+  /** Cambia entre obras activas y "Obras archivadas". */
+  protected cambiarVista(vista: 'activas' | 'archivadas'): void {
+    this.vista.set(vista);
+    this.aviso.set(null);
+  }
+
+  /** Abre la ventana de confirmación antes de archivar. */
+  protected archivar(obra: Obra): void {
+    this.obraDetalle.set(null);
+    this.aviso.set(null);
+    this.obraAArchivar.set(obra);
+  }
+
+  protected confirmarArchivo(): void {
+    const obra = this.obraAArchivar();
+    if (!obra) return;
+
+    this.archivando.set(true);
+    this.service.archivar(obra.id).subscribe({
+      next: () => {
+        this.archivando.set(false);
+        this.obraAArchivar.set(null);
+        this.aviso.set(`Se archivó "${obra.nombre}". La encuentras en Obras archivadas y la puedes restaurar.`);
+        this.cargar();
+      },
+      error: (err: unknown) => {
+        this.archivando.set(false);
+        this.obraAArchivar.set(null);
+        this.error.set(obtenerMensajeError(err, 'No se pudo archivar la obra.'));
+      },
+    });
+  }
+
+  protected restaurar(obra: Obra): void {
+    this.aviso.set(null);
+    this.service.restaurar(obra.id).subscribe({
+      next: () => {
+        this.aviso.set(`Se restauró "${obra.nombre}". Volvió a la lista de obras.`);
+        this.cargar();
+      },
+      error: (err: unknown) => this.error.set(obtenerMensajeError(err, 'No se pudo restaurar la obra.')),
+    });
+  }
+
   /** Escape cierra la ventana que esté abierta, empezando por la de más arriba. */
   protected cerrarVentanas(): void {
-    if (this.obraAEliminar()) {
+    if (this.obraAArchivar()) {
+      this.obraAArchivar.set(null);
+    } else if (this.obraAEliminar()) {
       this.obraAEliminar.set(null);
     } else if (this.obraDetalle()) {
       this.obraDetalle.set(null);
@@ -333,6 +391,7 @@ export class Obras implements OnInit {
       next: () => {
         this.eliminando.set(false);
         this.obraAEliminar.set(null);
+        this.aviso.set(`Se eliminó definitivamente "${obra.nombre}".`);
         this.cargar();
       },
       error: (err: unknown) => {

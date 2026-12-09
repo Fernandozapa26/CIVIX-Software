@@ -16,4 +16,9 @@ public class Obra
 
     // Campos usados por la integracion con la base de datos (modulo de Materiales)
     public DateTime? FechaCreacion { get; set; }
+
+    // Obras archivadas: no se borran; salen de las listas y quedan en "Obras archivadas".
+    public bool Archivada { get; set; }
+    public DateTime? FechaArchivado { get; set; }
+    public int? ArchivadaPorUsuarioId { get; set; }
 }

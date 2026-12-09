@@ -106,10 +106,11 @@ namespace civix_backend.Tests
 
         // ---- Eliminación: el mensaje dice exactamente qué impide borrar la obra ----
 
-        private int ObraGuardada(string nombre = "Obra para eliminar")
+        // La eliminación definitiva solo aplica a obras archivadas; por eso se crean archivadas por defecto.
+        private int ObraGuardada(string nombre = "Obra para eliminar", bool archivada = true)
         {
             using var ctx = _bd.NuevoContexto();
-            var obra = new Obra { Nombre = nombre, Estado = "En planeación", FechaCreacion = DateTime.Now };
+            var obra = new Obra { Nombre = nombre, Estado = "En planeación", FechaCreacion = DateTime.Now, Archivada = archivada };
             ctx.Obras.Add(obra);
             ctx.SaveChanges();
             return obra.Id;
@@ -186,6 +187,85 @@ namespace civix_backend.Tests
 
             Assert.Equal(StatusCodes.Status409Conflict, resultado.CodigoError);
             Assert.Contains("1 retiro de material de otra obra con destino a esta", resultado.Mensaje);
+        }
+
+        // ---- Obras archivadas ----
+
+        [Fact]
+        public async Task Archivar_SacaLaObraDeLaListaYLaPasaAArchivadas_YRestaurarLaDevuelve()
+        {
+            var id = ObraGuardada("Obra a archivar", archivada: false);
+
+            var archivada = await Servicio().ArchivarAsync(Admin, id);
+
+            Assert.True(archivada.Exito, archivada.Mensaje);
+            Assert.True(archivada.Dato!.Archivada);
+            Assert.Equal("Admin Prueba", archivada.Dato.ArchivadaPorNombre);
+            Assert.DoesNotContain(await Servicio().ListarAsync(Admin), o => o.Id == id);
+            Assert.Contains(await Servicio().ListarAsync(Admin, archivadas: true), o => o.Id == id);
+
+            var restaurada = await Servicio().RestaurarAsync(Admin, id);
+
+            Assert.True(restaurada.Exito, restaurada.Mensaje);
+            Assert.False(restaurada.Dato!.Archivada);
+            Assert.Null(restaurada.Dato.FechaArchivado);
+            Assert.Contains(await Servicio().ListarAsync(Admin), o => o.Id == id);
+            Assert.DoesNotContain(await Servicio().ListarAsync(Admin, archivadas: true), o => o.Id == id);
+        }
+
+        [Fact]
+        public async Task Archivar_ConservaElHistorialDeLaObra()
+        {
+            var id = ObraGuardada("Obra con historial", archivada: false);
+            using (var ctx = _bd.NuevoContexto())
+            {
+                ctx.Avances.Add(new Avance { ObraId = id, RegistradoPorUsuarioId = AdminId, Descripcion = "Excavación" });
+                ctx.SaveChanges();
+            }
+            MaterialEnObra(id);
+
+            var resultado = await Servicio().ArchivarAsync(Admin, id);
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+            using var verificacion = _bd.NuevoContexto();
+            Assert.True(await verificacion.Obras.AnyAsync(o => o.Id == id && o.Archivada));
+            Assert.Equal(1, await verificacion.Avances.CountAsync(a => a.ObraId == id));
+            Assert.Equal(1, await verificacion.ObraMateriales.CountAsync(m => m.ObraId == id));
+        }
+
+        [Fact]
+        public async Task EliminarUnaObraActiva_PideArchivarlaPrimero()
+        {
+            var id = ObraGuardada("Obra activa", archivada: false);
+
+            var resultado = await Servicio().EliminarAsync(Admin, id);
+
+            Assert.Equal(StatusCodes.Status409Conflict, resultado.CodigoError);
+            Assert.Contains("Archiva la obra primero", resultado.Mensaje);
+            using var verificacion = _bd.NuevoContexto();
+            Assert.True(await verificacion.Obras.AnyAsync(o => o.Id == id));
+        }
+
+        [Fact]
+        public async Task EditarUnaObraArchivada_PideRestaurarla()
+        {
+            var creada = await Servicio().CrearAsync(Admin, NuevaObra());
+            await Servicio().ArchivarAsync(Admin, creada.Dato!.Id);
+
+            var resultado = await Servicio().ActualizarAsync(Admin, creada.Dato.Id, NuevaObra());
+
+            Assert.Equal(StatusCodes.Status409Conflict, resultado.CodigoError);
+            Assert.Contains("Restáurala", resultado.Mensaje);
+        }
+
+        [Fact]
+        public async Task ElIngenieroNoPuedeArchivarUnaObraQueNoTieneAsignada()
+        {
+            var id = ObraGuardada("Obra ajena", archivada: false);
+
+            var resultado = await Servicio().ArchivarAsync(Ingeniero, id);
+
+            Assert.Equal(StatusCodes.Status403Forbidden, resultado.CodigoError);
         }
     }
 }

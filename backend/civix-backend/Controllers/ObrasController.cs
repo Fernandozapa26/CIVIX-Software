@@ -23,10 +23,11 @@ public class ObrasController : ControllerBase
         _servicio = servicio;
     }
 
+    /// <summary>GET /api/obras — obras activas. Con ?archivadas=true, las de "Obras archivadas".</summary>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ObraDto>>> ObtenerObras()
+    public async Task<ActionResult<IEnumerable<ObraDto>>> ObtenerObras([FromQuery] bool archivadas = false)
     {
-        return Ok(await _servicio.ListarAsync(User));
+        return Ok(await _servicio.ListarAsync(User, archivadas));
     }
 
     [HttpGet("{id:int}")]
@@ -53,6 +54,23 @@ public class ObrasController : ControllerBase
         return Responder(await _servicio.ActualizarAsync(User, id, dto));
     }
 
+    /// <summary>POST /api/obras/{id}/archivar — pasa la obra a "Obras archivadas" sin borrar su historial.</summary>
+    [HttpPost("{id:int}/archivar")]
+    [Authorize(Roles = RolesSistema.Gestion)]
+    public async Task<IActionResult> ArchivarObra(int id)
+    {
+        return Responder(await _servicio.ArchivarAsync(User, id));
+    }
+
+    /// <summary>POST /api/obras/{id}/restaurar — devuelve una obra archivada a la lista de obras.</summary>
+    [HttpPost("{id:int}/restaurar")]
+    [Authorize(Roles = RolesSistema.Gestion)]
+    public async Task<IActionResult> RestaurarObra(int id)
+    {
+        return Responder(await _servicio.RestaurarAsync(User, id));
+    }
+
+    /// <summary>DELETE /api/obras/{id} — eliminación definitiva; solo obras archivadas y sin historial.</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Roles = RolesSistema.Gestion)]
     public async Task<IActionResult> EliminarObra(int id)

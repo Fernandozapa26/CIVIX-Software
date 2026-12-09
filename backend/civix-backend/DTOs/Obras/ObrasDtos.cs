@@ -70,6 +70,11 @@ namespace civix_backend.DTOs.Obras
         /// Null si la obra todavía no tiene fotos registradas.
         /// </summary>
         public string? ImagenPortada { get; set; }
+
+        /// <summary>True si la obra está en "Obras archivadas".</summary>
+        public bool Archivada { get; set; }
+        public DateTime? FechaArchivado { get; set; }
+        public string? ArchivadaPorNombre { get; set; }
     }
 
     /// <summary>Usuario activo para los selectores de cliente y responsable.</summary>

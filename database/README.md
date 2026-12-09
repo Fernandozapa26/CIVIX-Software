@@ -22,6 +22,7 @@ nivel de compatibilidad a la versión del motor, así que no hay que editarlo an
 | 5 | `scripts/006_cotizaciones.sql` | Datos del proyecto cotizado y de la aprobación | Sí |
 | 6 | `scripts/007_precios_materiales.sql` | Precio unitario en el catálogo de materiales y en cada material registrado en una obra (control financiero) | Sí |
 | 7 | `scripts/008_avance_acumulado.sql` | Recalcula el avance de cada obra como la suma de sus avances (tope 100 %) y deja Finalizadas las que llegan al 100 % | Sí |
+| 8 | `scripts/009_obras_archivadas.sql` | Columnas para archivar obras (Archivada, FechaArchivado, ArchivadaPorUsuarioId) | Sí |
 
 El script [`scripts/opcional/usuario_aplicacion.sql`](scripts/opcional/usuario_aplicacion.sql) crea el login `civix_app` con
 permisos solo de lectura y escritura para que la API no use una cuenta con privilegios amplios fuera de desarrollo.
@@ -38,6 +39,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -i 005_columnas_obras_avances.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i 006_cotizaciones.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i 007_precios_materiales.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -i 008_avance_acumulado.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -i 009_obras_archivadas.sql
 ```
 
 ## Verificación
@@ -52,7 +54,7 @@ SELECT
 
 ## Cambios nuevos al esquema
 
-- Crear un archivo con el siguiente número: `009_descripcion.sql`.
+- Crear un archivo con el siguiente número: `010_descripcion.sql`.
 - Empezar con `USE [CIVIX];` y proteger cada cambio con `IF COL_LENGTH(...) IS NULL` o `IF NOT EXISTS (...)`
   para que el script se pueda ejecutar varias veces.
 - Tomar un respaldo antes de ejecutarlo: los scripts no tienen versión de reversa.
