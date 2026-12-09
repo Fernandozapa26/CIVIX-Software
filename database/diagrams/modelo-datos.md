@@ -1,7 +1,7 @@
-# Modelo de datos — CIVIX v1.0
+# Modelo de datos — CIVIX 1.1.0
 
 Diagrama fuente en Mermaid (GitHub lo dibuja automáticamente). Refleja el esquema que dejan los scripts
-`001`, `004`, `005`, `006` y `007` de `database/scripts`. Solo se muestran llaves y columnas principales.
+`001` y `004` a `009` de `database/scripts`. Solo se muestran llaves y columnas principales.
 
 ```mermaid
 erDiagram
@@ -21,6 +21,7 @@ erDiagram
     Cotizaciones ||--o{ CotizacionDetalles : incluye
     Obras |o--o{ Cotizaciones : "creada al aprobar"
     Usuarios ||--o{ Cotizaciones : "cliente / creada por / decidida por"
+    Usuarios |o--o{ Obras : "archivada por"
 
     Usuarios {
         int Id PK
@@ -43,6 +44,9 @@ erDiagram
         date FechaFinEstimada
         decimal Presupuesto
         int Avance
+        bit Archivada
+        datetime2 FechaArchivado
+        int ArchivadaPorUsuarioId FK
     }
     ObraUsuarios {
         int ObraId FK
@@ -103,3 +107,7 @@ erDiagram
 - `CK_Cotizaciones_Total`, `CK_CotizacionDetalles_Precio`, `CK_Materiales_PrecioUnitario` y
   `CK_ObraMateriales_PrecioUnitario`: valores no negativos.
 - Borrado lógico con la columna `Activo` en Usuarios, Materiales, Cotizaciones y ObraUsuarios.
+- Obras archivadas (script `009`): `Archivada`, `FechaArchivado` y `ArchivadaPorUsuarioId` (`FK_Obras_ArchivadaPor`).
+  Una obra solo se elimina de forma definitiva si está archivada y no tiene historial.
+- Avance acumulado (script `008`): el avance de la obra es la suma de sus avances, con un máximo de 100;
+  al llegar a 100 la obra pasa a Finalizada.
