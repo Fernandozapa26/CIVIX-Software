@@ -19,6 +19,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
   `GET /api/obras/{obraId}/materiales/resumen-financiero` y ADR-0004.
 
 ### Changed
+- Los avances de una misma obra se acumulan: el avance de la obra es la suma de lo que aporta cada avance, con tope de 100 %. La API rechaza un avance que haga pasar la obra del 100 % e indica cuánto puede aportar como máximo. Script `database/scripts/008_avance_acumulado.sql` para recalcular las obras existentes (#37).
 - Las tarjetas de Obras ya no muestran el personal; el dato sigue en el detalle y en el formulario (#32).
 
 ### Fixed
