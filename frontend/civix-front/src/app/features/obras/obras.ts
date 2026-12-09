@@ -69,6 +69,8 @@ export class Obras implements OnInit {
   /** Obra abierta en la ventana de detalle y obra pendiente de confirmar su eliminación. */
   protected readonly obraDetalle = signal<Obra | null>(null);
   protected readonly obraAEliminar = signal<Obra | null>(null);
+  /** Motivo por el que la API no dejó eliminar la obra; se muestra dentro de la ventana de confirmación. */
+  protected readonly errorEliminar = signal<string | null>(null);
   protected readonly eliminando = signal(false);
   protected readonly guardando = signal(false);
 
@@ -318,6 +320,7 @@ export class Obras implements OnInit {
   /** Abre la ventana de confirmación antes de eliminar. */
   protected eliminar(obra: Obra): void {
     this.obraDetalle.set(null);
+    this.errorEliminar.set(null);
     this.obraAEliminar.set(obra);
   }
 
@@ -334,8 +337,8 @@ export class Obras implements OnInit {
       },
       error: (err: unknown) => {
         this.eliminando.set(false);
-        this.obraAEliminar.set(null);
-        this.error.set(obtenerMensajeError(err, 'No se pudo eliminar la obra.'));
+        // La ventana queda abierta para que el usuario lea el motivo (por ejemplo, avances o materiales registrados).
+        this.errorEliminar.set(obtenerMensajeError(err, 'No se pudo eliminar la obra.'));
       },
     });
   }
