@@ -10,6 +10,8 @@ export interface Material {
   nombre: string;
   unidadMedida: string;
   descripcion: string | null;
+  /** Precio unitario de referencia en pesos (COP). */
+  precioUnitario: number;
   activo: boolean;
 }
 
@@ -18,6 +20,7 @@ export interface MaterialPayload {
   nombre: string;
   unidadMedida: string;
   descripcion: string | null;
+  precioUnitario: number;
 }
 
 /** Material registrado en una obra (GET /api/obras/{obraId}/materiales). */
@@ -33,6 +36,12 @@ export interface ObraMaterial {
   cantidad: number;
   cantidadRetirada: number;
   cantidadDisponible: number;
+  /** Precio unitario de esta compra (por defecto, el del catálogo). */
+  precioUnitario: number;
+  /** Cantidad × precio unitario. */
+  costoTotal: number;
+  /** Solo al registrar o editar: aviso si con este material se supera el presupuesto. */
+  advertenciaPresupuesto: string | null;
   estado: EstadoMaterial;
   fechaRegistro: string;
   registradoPor: string;
@@ -45,6 +54,8 @@ export interface RegistrarObraMaterialPayload {
   cantidad: number;
   estado: EstadoMaterial;
   cotizacionId: number | null;
+  /** Si es null, el API usa el precio del catálogo (al registrar) o conserva el actual (al editar). */
+  precioUnitario: number | null;
 }
 
 /** Cuerpo de PUT /api/obras/{obraId}/materiales/{id}. */
@@ -91,6 +102,22 @@ export interface CotizacionOpcion {
   fecha: string;
   total: number;
   estado: string;
+}
+
+/** Control financiero de la obra (GET /api/obras/{obraId}/materiales/resumen-financiero). */
+export interface ResumenFinancieroObra {
+  obraId: number;
+  /** Presupuesto de la obra; al aprobar la cotización toma su total. */
+  presupuesto: number;
+  cotizacionId: number | null;
+  cotizacionNumero: string | null;
+  /** Costo de todos los materiales registrados, desde que se piden. */
+  ejecutado: number;
+  /** Presupuesto − ejecutado. Negativo cuando hay sobrecosto. */
+  saldo: number;
+  porcentajeEjecutado: number;
+  excedido: boolean;
+  materialesSinPrecio: number;
 }
 
 /** Respuesta de las operaciones que guardan: { mensaje, datos }. */

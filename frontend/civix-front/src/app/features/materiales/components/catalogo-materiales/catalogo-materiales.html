@@ -82,7 +82,33 @@
           <div class="invalid-feedback">Indica la unidad de medida.</div>
         </div>
 
-        <div class="col-12">
+        <div class="col-md-4">
+          <label for="cat-precio" class="form-label fw-semibold">
+            Precio unitario (COP) <span class="text-danger" aria-hidden="true">*</span>
+          </label>
+          <div class="input-group has-validation">
+            <span class="input-group-text">$</span>
+            <input
+              id="cat-precio"
+              type="number"
+              class="form-control"
+              formControlName="precioUnitario"
+              min="0"
+              step="any"
+              aria-required="true"
+              aria-describedby="cat-precio-ayuda cat-precio-error"
+              [class.is-invalid]="invalido(formulario.controls.precioUnitario)"
+            />
+            <div id="cat-precio-error" class="invalid-feedback">
+              Indica el precio; no puede ser negativo.
+            </div>
+          </div>
+          <div id="cat-precio-ayuda" class="form-text">
+            Se sugiere al registrar el material en una obra.
+          </div>
+        </div>
+
+        <div class="col-md-8">
           <label for="cat-descripcion" class="form-label fw-semibold">Descripción</label>
           <textarea
             id="cat-descripcion"
@@ -170,6 +196,7 @@
             <tr>
               <th scope="col" class="ps-4 py-3">Nombre</th>
               <th scope="col">Unidad</th>
+              <th scope="col" class="text-end">Precio unitario</th>
               <th scope="col">Descripción</th>
               <th scope="col">Estado</th>
               <th scope="col" class="text-end pe-4">Acciones</th>
@@ -180,6 +207,13 @@
               <tr>
                 <td class="ps-4 fw-semibold">{{ material.nombre }}</td>
                 <td>{{ material.unidadMedida }}</td>
+                <td class="text-end text-nowrap">
+                  @if (material.precioUnitario > 0) {
+                    {{ formatearMoneda(material.precioUnitario) }}
+                  } @else {
+                    <span class="text-secondary">Sin precio</span>
+                  }
+                </td>
                 <td class="small text-secondary">{{ material.descripcion || '—' }}</td>
                 <td>
                   @if (material.activo) {
@@ -232,7 +266,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="text-center py-5 text-secondary">
+                <td colspan="6" class="text-center py-5 text-secondary">
                   @if (materiales().length === 0) {
                     No hay materiales en el catálogo. Crea el primero con "Nuevo material".
                   } @else {

@@ -14,6 +14,74 @@
   }
 </div>
 
+<!-- CONTROL FINANCIERO DE LA OBRA -->
+@if (resumenFinanciero(); as finanzas) {
+  <section
+    class="finanzas cx-card mb-4"
+    [class.finanzas--excedido]="finanzas.excedido"
+    aria-labelledby="titulo-finanzas"
+  >
+    <div class="finanzas-encabezado">
+      <h2 id="titulo-finanzas" class="h6 mb-0 fw-semibold">
+        <i class="bi bi-cash-coin me-2" aria-hidden="true"></i>Control financiero de materiales
+      </h2>
+      @if (finanzas.cotizacionNumero) {
+        <span class="small text-secondary">
+          Presupuesto de la cotización aprobada {{ finanzas.cotizacionNumero }}
+        </span>
+      }
+    </div>
+
+    <dl class="finanzas-datos">
+      <div>
+        <dt>Presupuesto</dt>
+        <dd>{{ formatearMoneda(finanzas.presupuesto) }}</dd>
+      </div>
+      <div>
+        <dt>Ejecutado en materiales</dt>
+        <dd>
+          {{ formatearMoneda(finanzas.ejecutado) }}
+          <span class="finanzas-porcentaje">{{ finanzas.porcentajeEjecutado }} %</span>
+        </dd>
+      </div>
+      <div>
+        <dt>{{ finanzas.excedido ? 'Sobrecosto' : 'Saldo disponible' }}</dt>
+        <dd class="finanzas-saldo">
+          {{ formatearMoneda(finanzas.excedido ? -finanzas.saldo : finanzas.saldo) }}
+        </dd>
+      </div>
+    </dl>
+
+    <div
+      class="finanzas-barra"
+      role="progressbar"
+      aria-label="Porcentaje del presupuesto ejecutado en materiales"
+      [attr.aria-valuenow]="finanzas.porcentajeEjecutado"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <span
+        [style.width.%]="finanzas.porcentajeEjecutado > 100 ? 100 : finanzas.porcentajeEjecutado"
+      ></span>
+    </div>
+
+    @if (finanzas.presupuesto === 0) {
+      <p class="small text-secondary mt-2 mb-0">
+        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+        Esta obra no tiene presupuesto. Se asigna al aprobar su cotización o desde Obras.
+      </p>
+    }
+    @if (finanzas.materialesSinPrecio > 0) {
+      <p class="small text-secondary mt-2 mb-0">
+        <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+        {{ finanzas.materialesSinPrecio }}
+        {{ finanzas.materialesSinPrecio === 1 ? 'material no tiene' : 'materiales no tienen' }}
+        precio: edítalos para que el control sea completo.
+      </p>
+    }
+  </section>
+}
+
 <!-- MENSAJES -->
 <div aria-live="polite">
   @if (mensajeExito()) {
@@ -27,6 +95,19 @@
         class="btn-close"
         aria-label="Cerrar mensaje"
         (click)="mensajeExito.set(null)"
+      ></button>
+    </div>
+  }
+  @if (mensajeAdvertencia()) {
+    <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
+      <span>
+        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>{{ mensajeAdvertencia() }}
+      </span>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Cerrar advertencia"
+        (click)="mensajeAdvertencia.set(null)"
       ></button>
     </div>
   }
@@ -73,6 +154,7 @@
             aria-required="true"
             aria-describedby="om-material-error"
             [class.is-invalid]="invalido(formMaterial.controls.materialId)"
+            (change)="alElegirMaterial()"
           >
             <option [ngValue]="null" disabled>Selecciona un material</option>
             @for (material of materialesActivos(); track material.id) {
@@ -130,6 +212,35 @@
           </select>
         </div>
 
+        <div class="col-md-3">
+          <label for="om-precio" class="form-label fw-semibold">
+            Precio unitario <span class="text-danger" aria-hidden="true">*</span>
+          </label>
+          <div class="input-group has-validation">
+            <span class="input-group-text">$</span>
+            <input
+              id="om-precio"
+              type="number"
+              class="form-control"
+              formControlName="precioUnitario"
+              min="0"
+              step="any"
+              aria-required="true"
+              aria-describedby="om-precio-ayuda om-precio-error"
+              [class.is-invalid]="invalido(formMaterial.controls.precioUnitario)"
+            />
+            <div id="om-precio-error" class="invalid-feedback">
+              Indica el precio; no puede ser negativo.
+            </div>
+          </div>
+          <div id="om-precio-ayuda" class="form-text">Se sugiere el del catálogo.</div>
+        </div>
+
+        <div class="col-md-3">
+          <span class="form-label fw-semibold d-block">Costo del registro</span>
+          <p class="costo-registro cx-num mb-0">{{ formatearMoneda(costoFormulario()) }}</p>
+        </div>
+
         <div class="col-md-6">
           <label for="om-cotizacion" class="form-label fw-semibold">Cotización asociada</label>
           <select id="om-cotizacion" class="form-select" formControlName="cotizacionId">
@@ -141,6 +252,25 @@
           <div class="form-text">Opcional.</div>
         </div>
       </div>
+
+      @let saldo = saldoDespues();
+      @if (saldo !== null) {
+        <p
+          class="saldo-previo mt-3 mb-0"
+          [class.saldo-previo--negativo]="saldo < 0"
+          aria-live="polite"
+        >
+          @if (saldo < 0) {
+            <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+            Con este registro la obra supera su presupuesto en
+            <strong>{{ formatearMoneda(-saldo) }}</strong
+            >. Puedes guardarlo: quedará como sobrecosto.
+          } @else {
+            <i class="bi bi-wallet2 me-1" aria-hidden="true"></i>
+            Saldo de la obra después de guardar: <strong>{{ formatearMoneda(saldo) }}</strong>
+          }
+        </p>
+      }
 
       @if (errorFormulario()) {
         <div class="alert alert-danger mt-3 mb-0" role="alert">{{ errorFormulario() }}</div>
@@ -339,6 +469,8 @@
               <th scope="col" class="text-end">Cantidad</th>
               <th scope="col" class="text-end">Retirado</th>
               <th scope="col" class="text-end">Disponible</th>
+              <th scope="col" class="text-end">Precio unit.</th>
+              <th scope="col" class="text-end">Costo</th>
               <th scope="col">Estado</th>
               <th scope="col">Cotización</th>
               <th scope="col">Registro</th>
@@ -357,12 +489,22 @@
                 <td class="text-end text-nowrap fw-semibold">
                   {{ formatearCantidad(item.cantidadDisponible) }}
                 </td>
+                <td class="text-end text-nowrap">
+                  @if (item.precioUnitario > 0) {
+                    {{ formatearMoneda(item.precioUnitario) }}
+                  } @else {
+                    <span class="text-secondary">Sin precio</span>
+                  }
+                </td>
+                <td class="text-end text-nowrap fw-semibold">
+                  {{ formatearMoneda(item.costoTotal) }}
+                </td>
                 <td>
                   <span [class]="claseEstado(item.estado)">{{ item.estado }}</span>
                 </td>
                 <td class="text-nowrap">
                   @if (item.cotizacionId) {
-                    {{ item.cotizacionNumero ?? "N.º " + item.cotizacionId }}
+                    {{ item.cotizacionNumero ?? 'N.º ' + item.cotizacionId }}
                   } @else {
                     <span class="text-secondary">—</span>
                   }
@@ -438,7 +580,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="text-center py-5 text-secondary">
+                <td colspan="10" class="text-center py-5 text-secondary">
                   @if (materiales().length === 0) {
                     Esta obra todavía no tiene materiales registrados.
                   } @else {

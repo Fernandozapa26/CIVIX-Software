@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ContadorDirective } from '../../../../core/directives/contador.directive';
@@ -20,6 +21,7 @@ import {
   Material,
   ObraMaterial,
   ObraOpcion,
+  ResumenFinancieroObra,
 } from '../../materiales.models';
 import {
   formatearCantidad,
@@ -36,6 +38,8 @@ type FiltroEstado = EstadoMaterial | 'Todos';
  * - RF-007: consulta con cantidades y estado.
  * - RF-006: registro (y edición) de materiales en la obra.
  * - Retiros parciales de material en bodega.
+ * - Control financiero: el costo de cada material (cantidad × precio) se resta del presupuesto
+ *   de la obra desde que se pide. Si se supera, se advierte pero se permite guardar.
  */
 @Component({
   selector: 'app-materiales-obra',
@@ -62,6 +66,9 @@ export class MaterialesObra {
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly mensajeExito = signal<string | null>(null);
+  readonly mensajeAdvertencia = signal<string | null>(null);
+
+  readonly resumenFinanciero = signal<ResumenFinancieroObra | null>(null);
 
   readonly panel = signal<Panel>('ninguno');
   readonly seleccionado = signal<ObraMaterial | null>(null);
@@ -94,6 +101,31 @@ export class MaterialesObra {
     cantidad: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.001)]),
     estado: this.fb.nonNullable.control<EstadoMaterial>('Pedido', Validators.required),
     cotizacionId: this.fb.control<number | null>(null),
+    precioUnitario: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+  });
+
+  /** Cantidad y precio del formulario como signal para calcular el costo en vivo. */
+  private readonly valoresMaterial = toSignal(this.formMaterial.valueChanges, {
+    initialValue: this.formMaterial.getRawValue(),
+  });
+
+  /** Costo del registro que se está escribiendo: cantidad × precio unitario. */
+  readonly costoFormulario = computed(() => {
+    const valores = this.valoresMaterial();
+    const costo = Number(valores.cantidad ?? 0) * Number(valores.precioUnitario ?? 0);
+    return Number.isFinite(costo) ? Math.round(costo * 100) / 100 : 0;
+  });
+
+  /** Saldo de la obra si se guarda el formulario (al editar, se descuenta el costo anterior). */
+  readonly saldoDespues = computed(() => {
+    const resumen = this.resumenFinanciero();
+
+    if (!resumen) {
+      return null;
+    }
+
+    const costoAnterior = this.panel() === 'editar' ? (this.seleccionado()?.costoTotal ?? 0) : 0;
+    return resumen.saldo + costoAnterior - this.costoFormulario();
   });
 
   readonly formRetiro = this.fb.group({
@@ -105,6 +137,7 @@ export class MaterialesObra {
 
   readonly formatearCantidad = formatearCantidad;
   readonly formatearFecha = formatearFecha;
+  readonly formatearMoneda = formatearMoneda;
 
   constructor() {
     // Recarga la tabla cada vez que cambia la obra seleccionada.
@@ -114,6 +147,7 @@ export class MaterialesObra {
         this.cerrarPanel();
         this.filtroEstado.set('Todos');
         this.mensajeExito.set(null);
+        this.mensajeAdvertencia.set(null);
         this.cargar(obraId);
       });
     });
@@ -126,6 +160,7 @@ export class MaterialesObra {
   cargar(obraId = this.obra().id): void {
     this.cargando.set(true);
     this.error.set(null);
+    this.cargarResumenFinanciero(obraId);
 
     this.materialesService.listarPorObra(obraId).subscribe({
       next: (lista) => {
@@ -138,6 +173,13 @@ export class MaterialesObra {
         );
         this.cargando.set(false);
       },
+    });
+  }
+
+  private cargarResumenFinanciero(obraId: number): void {
+    this.materialesService.obtenerResumenFinanciero(obraId).subscribe({
+      next: (resumen) => this.resumenFinanciero.set(resumen),
+      error: () => this.resumenFinanciero.set(null),
     });
   }
 
@@ -161,7 +203,9 @@ export class MaterialesObra {
       materialId: null,
       cantidad: null,
       estado: 'Pedido',
-      cotizacionId: null,
+      // Por defecto, la cotización con la que se aprobó la obra.
+      cotizacionId: this.resumenFinanciero()?.cotizacionId ?? null,
+      precioUnitario: null,
     });
     this.formMaterial.controls.materialId.enable();
   }
@@ -173,6 +217,7 @@ export class MaterialesObra {
       cantidad: item.cantidad,
       estado: item.estado === 'Retirado' ? 'En bodega' : item.estado,
       cotizacionId: item.cotizacionId,
+      precioUnitario: item.precioUnitario,
     });
     // El material no se cambia en la edición: se elimina y se registra de nuevo.
     this.formMaterial.controls.materialId.disable();
@@ -200,11 +245,24 @@ export class MaterialesObra {
     this.errorFormulario.set(null);
   }
 
+  /** Al elegir un material para registrar, sugiere su precio del catálogo. */
+  alElegirMaterial(): void {
+    if (this.panel() !== 'registrar') {
+      return;
+    }
+
+    const material = this.catalogo().find(
+      (m) => m.id === this.formMaterial.controls.materialId.value,
+    );
+    this.formMaterial.controls.precioUnitario.setValue(material?.precioUnitario ?? 0);
+  }
+
   private prepararPanel(panel: Panel, item: ObraMaterial | null): void {
     this.panel.set(panel);
     this.seleccionado.set(item);
     this.errorFormulario.set(null);
     this.mensajeExito.set(null);
+    this.mensajeAdvertencia.set(null);
     this.confirmarEliminarId.set(null);
   }
 
@@ -221,6 +279,7 @@ export class MaterialesObra {
       cantidad: Number(valores.cantidad),
       estado: valores.estado,
       cotizacionId: valores.cotizacionId,
+      precioUnitario: Number(valores.precioUnitario),
     };
     const obraId = this.obra().id;
     const item = this.seleccionado();
@@ -245,6 +304,8 @@ export class MaterialesObra {
             : `Se registró ${guardado.materialNombre} en la obra.`,
         );
         this.cerrarPanel();
+        // cerrarPanel no borra mensajes; la advertencia se muestra junto al de éxito.
+        this.mensajeAdvertencia.set(guardado.advertenciaPresupuesto);
         this.cargar();
       },
       error: (error: unknown) => {
@@ -307,6 +368,7 @@ export class MaterialesObra {
         cantidad: item.cantidad,
         estado: 'En bodega',
         cotizacionId: item.cotizacionId,
+        precioUnitario: item.precioUnitario,
       })
       .subscribe({
         next: () => {
