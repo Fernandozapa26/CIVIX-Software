@@ -1,0 +1,49 @@
+# Publica el backend (ASP.NET Core) en Azure App Service "civix-api"
+# cada vez que se fusiona en main un cambio dentro de backend/civix-backend.
+# También se puede ejecutar a mano desde la pestaña Actions (Run workflow).
+#
+# Secretos en GitHub (Settings > Secrets and variables > Actions), creados por el
+# Centro de implementación de Azure para la identidad administrada oidc-msi-b043:
+#   AZUREAPPSERVICE_CLIENTID_...  AZUREAPPSERVICE_TENANTID_...  AZUREAPPSERVICE_SUBSCRIPTIONID_...
+# No se guardan contraseñas: el inicio de sesión en Azure usa OIDC (credencial federada).
+
+name: Desplegar backend en Azure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/civix-backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  desplegar:
+    name: Compilar y desplegar API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publicar backend
+        run: dotnet publish backend/civix-backend/civix-backend.csproj --configuration Release --output ./publicacion
+
+      - name: Iniciar sesión en Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_5A14F4CFFB3A4AED891F4534F721A804 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_7AF239723D284DD2B691994368AD8F40 }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_E200F79245914AD492CD77E5A70AE8C5 }}
+
+      - name: Desplegar en App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: civix-api
+          package: ./publicacion
