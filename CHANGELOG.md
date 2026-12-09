@@ -6,6 +6,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
 ### Added
 - Obras archivadas: el botón Eliminar de una obra la pasa a la sección "Obras archivadas" en lugar de borrarla. La obra conserva su historial, sale de las listas, del inicio y de los selectores, y se puede restaurar. Desde Archivadas se puede eliminar definitivamente una obra sin historial. Endpoints `POST /api/obras/{id}/archivar`, `POST /api/obras/{id}/restaurar` y `GET /api/obras?archivadas=true`; script `database/scripts/009_obras_archivadas.sql` (#38).
 - Cuando el avance de una obra llega al 100 %, la obra pasa automáticamente a "Finalizada"; si después baja del 100 % (se corrige o elimina el último avance), vuelve a "En ejecución" (#36).
@@ -103,5 +105,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 - Actualización de System.Security.Cryptography.Pkcs (#13).
 - Corrección de vulnerabilidades reportadas por `npm audit` y actualización de Angular 21.x (#18, #20, #21).
 
+[Unreleased]: https://github.com/Fernandozapa26/CIVIX-Software/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Fernandozapa26/CIVIX-Software/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Fernandozapa26/CIVIX-Software/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Fernandozapa26/CIVIX-Software/releases/tag/v1.0.0
