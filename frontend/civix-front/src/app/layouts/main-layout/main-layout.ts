@@ -45,8 +45,8 @@ type Tema = 'claro' | 'oscuro';
  * Estructura de la aplicación con sesión iniciada:
  * - Sidebar con navegación filtrada por rol. En escritorio se puede contraer y
  *   en pantallas pequeñas se abre como panel deslizable.
- * - Encabezado con migas de pan, buscador de módulos, tema claro/oscuro,
- *   notificaciones y perfil.
+ * - Encabezado con migas de pan, buscador de módulos, tema claro/oscuro
+ *   y perfil del usuario.
  */
 @Component({
   selector: 'app-main-layout',

@@ -23,6 +23,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 ### Fixed
 - Al no poder eliminar una obra, el mensaje dice exactamente qué la bloquea (avances, materiales, cotización o retiros recibidos de otra obra) (#33).
 
+### Removed
+- Se quitó del encabezado el botón de notificaciones, que estaba deshabilitado y no tenía función (#34).
+
 ## [1.0.1] - 2026-12-05
 
 ### Added
