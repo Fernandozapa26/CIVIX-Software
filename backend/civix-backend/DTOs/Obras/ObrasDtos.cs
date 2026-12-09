@@ -30,7 +30,7 @@ namespace civix_backend.DTOs.Obras
         public decimal Presupuesto { get; set; }
 
         // Sin campo Avance: el avance de la obra es de solo lectura y lo calcula el sistema
-        // con el último avance registrado. Si un cliente lo envía, se ignora.
+        // sumando lo que aporta cada avance registrado. Si un cliente lo envía, se ignora.
 
         [Range(0, int.MaxValue, ErrorMessage = "El personal no puede ser negativo.")]
         public int Personal { get; set; }

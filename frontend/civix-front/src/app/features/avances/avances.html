@@ -103,7 +103,7 @@
 
               @if (avance.porcentajeAvance !== null && avance.porcentajeAvance !== undefined) {
                 <div class="timeline__pct">
-                  <strong>{{ avance.porcentajeAvance }}%</strong>
+                  <strong title="Porcentaje que aportó este avance">+{{ avance.porcentajeAvance }}%</strong>
                   <span class="cx-progress" aria-hidden="true">
                     <span class="cx-progress__fill" [style.width.%]="avance.porcentajeAvance"></span>
                   </span>
@@ -234,17 +234,24 @@
               </div>
 
               <div>
-                <label for="avance-porcentaje" class="form-label">Porcentaje de avance (%)</label>
+                <label for="avance-porcentaje" class="form-label">Porcentaje que aporta este avance (%)</label>
                 <input
                   id="avance-porcentaje"
                   type="number"
                   class="form-control"
                   formControlName="porcentajeAvance"
                   min="0"
-                  max="100"
+                  [attr.max]="aporteMaximo()"
+                  aria-describedby="avance-porcentaje-ayuda"
                   [class.is-invalid]="invalido(form.controls.porcentajeAvance)"
                 />
                 <div class="invalid-feedback">Debe estar entre 0 y 100.</div>
+                <div id="avance-porcentaje-ayuda" class="form-text">
+                  Se suma al avance de la obra.
+                  @if (form.controls.obraId.value > 0) {
+                    La obra lleva {{ 100 - aporteMaximo() }} %; este avance puede aportar hasta {{ aporteMaximo() }} %.
+                  }
+                </div>
               </div>
             </div>
           </fieldset>

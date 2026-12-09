@@ -13,7 +13,10 @@ using static civix_backend.Tests.Infraestructura.BaseDatosPrueba;
 
 namespace civix_backend.Tests
 {
-    /// <summary>Regla: al llegar al 100 % de avance la obra pasa automáticamente a "Finalizada".</summary>
+    /// <summary>
+    /// Avance acumulado de la obra (suma de lo que aporta cada avance, tope 100 %) y regla:
+    /// al llegar al 100 % la obra pasa automáticamente a "Finalizada".
+    /// </summary>
     public class EstadoObraPorAvanceTests : IDisposable
     {
         private readonly BaseDatosPrueba _bd = new();
@@ -82,44 +85,88 @@ namespace civix_backend.Tests
             PorcentajeAvance = porcentaje
         };
 
-        [Fact]
-        public async Task RegistrarAvanceDel100_FinalizaLaObra_YEliminarloLaDevuelveAEjecucion()
+        private int ObraEnEjecucion()
         {
-            int obraId;
+            using var ctx = _bd.NuevoContexto();
+            var obra = new Obra { Nombre = "Casa de prueba", Estado = "En ejecución", FechaCreacion = DateTime.Now };
+            ctx.Obras.Add(obra);
+            ctx.SaveChanges();
+            return obra.Id;
+        }
+
+        private async Task<ActionResult<AvanceDto>> Crear(int obraId, decimal porcentaje, int dia)
+        {
+            using var ctx = _bd.NuevoContexto();
+            return await Controlador(ctx).CrearAvance(Avance(obraId, porcentaje, dia));
+        }
+
+        private async Task<Obra> LeerObra(int obraId)
+        {
+            using var ctx = _bd.NuevoContexto();
+            return await ctx.Obras.AsNoTracking().SingleAsync(o => o.Id == obraId);
+        }
+
+        [Fact]
+        public async Task LosAvancesDeLaMismaObraSeAcumulan()
+        {
+            var obraId = ObraEnEjecucion();
+
+            await Crear(obraId, 10, 1);
+            await Crear(obraId, 20, 2);
+            await Crear(obraId, 5.5m, 3);
+
+            Assert.Equal(36, (await LeerObra(obraId)).Avance);   // 35,5 redondeado
+        }
+
+        [Fact]
+        public async Task UnAvanceQuePasaDel100_SeRechazaConElMaximoDisponible()
+        {
+            var obraId = ObraEnEjecucion();
+            await Crear(obraId, 70, 1);
+
+            var resultado = await Crear(obraId, 40, 2);
+
+            var rechazo = Assert.IsType<BadRequestObjectResult>(resultado.Result);
+            Assert.Contains("puede aportar como máximo 30 %", rechazo.Value!.ToString());
+            Assert.Equal(70, (await LeerObra(obraId)).Avance);
+        }
+
+        [Fact]
+        public async Task AlEditarUnAvance_NoSeCuentaSuPorcentajeAnterior()
+        {
+            var obraId = ObraEnEjecucion();
+            await Crear(obraId, 30, 1);
+            var segundo = (AvanceDto)((CreatedAtActionResult)(await Crear(obraId, 50, 2)).Result!).Value!;
+
+            // 30 + 70 = 100: se permite aunque antes este avance aportaba 50.
             using (var ctx = _bd.NuevoContexto())
             {
-                var obra = new Obra { Nombre = "Casa de prueba", Estado = "En ejecución", FechaCreacion = DateTime.Now };
-                ctx.Obras.Add(obra);
-                ctx.SaveChanges();
-                obraId = obra.Id;
+                var editado = await Controlador(ctx).ActualizarAvance(segundo.Id, Avance(obraId, 70, 2));
+                Assert.IsType<NoContentResult>(editado);
             }
 
-            using (var ctx = _bd.NuevoContexto())
-                await Controlador(ctx).CrearAvance(Avance(obraId, 60, 1));
+            var obra = await LeerObra(obraId);
+            Assert.Equal(100, obra.Avance);
+            Assert.Equal("Finalizada", obra.Estado);
+        }
 
-            int avanceFinalId;
-            using (var ctx = _bd.NuevoContexto())
-            {
-                var creado = await Controlador(ctx).CrearAvance(Avance(obraId, 100, 2));
-                avanceFinalId = ((AvanceDto)((CreatedAtActionResult)creado.Result!).Value!).Id;
-            }
+        [Fact]
+        public async Task AlCompletarEl100_LaObraSeFinaliza_YEliminarElUltimoLaDevuelveAEjecucion()
+        {
+            var obraId = ObraEnEjecucion();
+            await Crear(obraId, 60, 1);
+            var ultimo = (AvanceDto)((CreatedAtActionResult)(await Crear(obraId, 40, 2)).Result!).Value!;
 
-            using (var ctx = _bd.NuevoContexto())
-            {
-                var obra = await ctx.Obras.SingleAsync(o => o.Id == obraId);
-                Assert.Equal(100, obra.Avance);
-                Assert.Equal("Finalizada", obra.Estado);
-            }
-
-            using (var ctx = _bd.NuevoContexto())
-                await Controlador(ctx).EliminarAvance(avanceFinalId);
+            var obra = await LeerObra(obraId);
+            Assert.Equal(100, obra.Avance);
+            Assert.Equal("Finalizada", obra.Estado);
 
             using (var ctx = _bd.NuevoContexto())
-            {
-                var obra = await ctx.Obras.SingleAsync(o => o.Id == obraId);
-                Assert.Equal(60, obra.Avance);
-                Assert.Equal("En ejecución", obra.Estado);
-            }
+                await Controlador(ctx).EliminarAvance(ultimo.Id);
+
+            obra = await LeerObra(obraId);
+            Assert.Equal(60, obra.Avance);
+            Assert.Equal("En ejecución", obra.Estado);
         }
     }
 }

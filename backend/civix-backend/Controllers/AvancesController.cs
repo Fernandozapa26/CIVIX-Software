@@ -60,7 +60,7 @@ public class AvancesController : ControllerBase
     [Authorize(Roles = RolesSistema.Gestion)]
     public async Task<ActionResult<AvanceDto>> CrearAvance([FromBody] GuardarAvanceDto dto)
     {
-        var error = await ValidarAsync(dto);
+        var error = await ValidarAsync(dto, avanceId: null);
         if (error is not null) return error;
 
         var usuarioId = AccesoObrasService.ObtenerUsuarioId(User);
@@ -98,7 +98,7 @@ public class AvancesController : ControllerBase
         if (!await _accesoObras.PuedeAccederAObraAsync(User, existente.ObraId))
             return Forbid();
 
-        var error = await ValidarAsync(dto);
+        var error = await ValidarAsync(dto, avanceId: id);
         if (error is not null) return error;
 
         var obraAnteriorId = existente.ObraId;
@@ -209,7 +209,7 @@ public class AvancesController : ControllerBase
     /// Validaciones comunes de crear y editar. Devuelve null si todo está bien.
     /// (Los atributos de GuardarAvanceDto ya validan obra obligatoria, descripción y porcentaje.)
     /// </summary>
-    private async Task<ActionResult?> ValidarAsync(GuardarAvanceDto dto)
+    private async Task<ActionResult?> ValidarAsync(GuardarAvanceDto dto, int? avanceId)
     {
         var obraExiste = await _context.Obras.AnyAsync(o => o.Id == dto.ObraId);
         if (!obraExiste)
@@ -220,6 +220,24 @@ public class AvancesController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(dto.Descripcion))
             return BadRequest(new { Mensaje = "La descripcion es obligatoria." });
+
+        // Los avances de una obra se acumulan: la suma no puede pasar del 100 %.
+        // Al editar, el porcentaje anterior de este mismo avance no se cuenta.
+        var aporte = dto.PorcentajeAvance ?? 0;
+        // La suma se hace en memoria (pocos registros por obra; SQLite no suma decimales en SQL).
+        var acumuladoOtros = (await _context.Avances
+            .Where(a => a.ObraId == dto.ObraId && (avanceId == null || a.Id != avanceId))
+            .Select(a => a.PorcentajeAvance)
+            .ToListAsync()).Sum(p => p ?? 0);
+        if (acumuladoOtros + aporte > EstadoObraPorAvance.AvanceCompleto)
+        {
+            var disponible = Math.Max(0, EstadoObraPorAvance.AvanceCompleto - acumuladoOtros);
+            return BadRequest(new
+            {
+                Mensaje = $"La obra ya tiene {acumuladoOtros:0.##} % de avance acumulado. " +
+                          $"Este avance puede aportar como máximo {disponible:0.##} %."
+            });
+        }
 
         var imagenes = dto.Imagenes ?? new List<string>();
         if (imagenes.Count > ImagenesAvanceService.MaximoImagenesPorAvance)
@@ -254,16 +272,12 @@ public class AvancesController : ControllerBase
         var obra = await _context.Obras.FindAsync(obraId);
         if (obra is null) return;
 
-        var ultimo = await _context.Avances
-            .AsNoTracking()
+        // El avance de la obra es la suma de lo que aporta cada avance registrado (tope 100 %).
+        var acumulado = (await _context.Avances
             .Where(a => a.ObraId == obraId)
-            .OrderByDescending(a => a.Fecha)
-            .ThenByDescending(a => a.Id)
-            .FirstOrDefaultAsync();
-
-        var nuevoAvance = ultimo?.PorcentajeAvance is decimal porcentaje
-            ? (int)Math.Round(porcentaje)
-            : 0;
+            .Select(a => a.PorcentajeAvance)
+            .ToListAsync()).Sum(p => p ?? 0);
+        var nuevoAvance = (int)Math.Round(Math.Min(acumulado, EstadoObraPorAvance.AvanceCompleto));
 
         // Al llegar al 100 % la obra queda "Finalizada" automáticamente.
         EstadoObraPorAvance.Aplicar(obra, nuevoAvance);

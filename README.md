@@ -53,6 +53,7 @@ No hace falta instalar Angular CLI de forma global: se usa la del proyecto con `
    sqlcmd -S "(localdb)\MSSQLLocalDB" -i 005_columnas_obras_avances.sql
    sqlcmd -S "(localdb)\MSSQLLocalDB" -i 006_cotizaciones.sql
    sqlcmd -S "(localdb)\MSSQLLocalDB" -i 007_precios_materiales.sql
+   sqlcmd -S "(localdb)\MSSQLLocalDB" -i 008_avance_acumulado.sql
    cd ..\..
    ```
 
@@ -118,7 +119,7 @@ CIVIX-Software/
 ├── database/
 │   ├── README.md             Orden de ejecución de los scripts
 │   ├── diagrams/             Modelo de datos en Mermaid
-│   └── scripts/              001 a 007 (historico/ guarda versiones antiguas que no se ejecutan)
+│   └── scripts/              001 a 008 (historico/ guarda versiones antiguas que no se ejecutan)
 ├── docs/                     Documentación por fases; manual técnico por módulo en docs/08-manual-tecnico
 ├── frontend/civix-front/     SPA Angular: core, features, layouts, shared
 ├── infra/                    Reservado para contenedores (vacío en la v1.0)

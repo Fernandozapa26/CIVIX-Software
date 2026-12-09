@@ -258,7 +258,7 @@ namespace civix_backend.Services
             obra.Estado = dto.Estado.Trim();
             obra.Presupuesto = dto.Presupuesto;
             // El avance NO se toma del formulario: lo calcula AvancesController
-            // con el porcentaje del último avance registrado (RecalcularAvanceObra).
+            // sumando lo que aporta cada avance registrado (RecalcularAvanceObra).
             obra.Personal = dto.Personal;
         }
 

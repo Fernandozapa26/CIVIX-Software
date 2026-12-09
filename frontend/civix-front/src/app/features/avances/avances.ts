@@ -169,6 +169,26 @@ export class Avances implements OnInit {
     this.mostrarFormulario.set(true);
   }
 
+  /**
+   * Cuánto puede aportar el avance del formulario: los avances de una obra se suman y no pasan del 100 %.
+   * Al editar, el porcentaje que ya aportaba este mismo avance se descuenta del acumulado.
+   */
+  protected aporteMaximo(): number {
+    const obraId = Number(this.form.controls.obraId.value);
+    const obra = this.obras().find((o) => o.id === obraId);
+    if (!obra) return 100;
+
+    let acumulado = obra.avance;
+    const id = this.editandoId();
+    if (id !== null) {
+      const original = this.avances().find((a) => a.id === id);
+      if (original && original.obraId === obraId) {
+        acumulado -= original.porcentajeAvance ?? 0;
+      }
+    }
+    return Math.max(0, Math.round((100 - acumulado) * 100) / 100);
+  }
+
   private limpiarErroresFormulario(): void {
     this.errorFotos.set(null);
     this.errorFormulario.set(null);
