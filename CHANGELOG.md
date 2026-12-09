@@ -20,6 +20,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 ### Changed
 - Las tarjetas de Obras ya no muestran el personal; el dato sigue en el detalle y en el formulario (#32).
 
+### Fixed
+- Al no poder eliminar una obra, el mensaje dice exactamente qué la bloquea (avances, materiales, cotización o retiros recibidos de otra obra) (#33).
+
 ## [1.0.1] - 2026-12-05
 
 ### Added

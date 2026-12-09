@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using civix_backend.DTOs.Obras;
+using civix_backend.Models;
 using civix_backend.Services;
 using civix_backend.Tests.Infraestructura;
 using static civix_backend.Tests.Infraestructura.BaseDatosPrueba;
@@ -101,6 +102,90 @@ namespace civix_backend.Tests
             var resultado = await Servicio().ActualizarAsync(OtroIngeniero, obra.Id, NuevaObra());
 
             Assert.Equal(StatusCodes.Status403Forbidden, resultado.CodigoError);
+        }
+
+        // ---- Eliminación: el mensaje dice exactamente qué impide borrar la obra ----
+
+        private int ObraGuardada(string nombre = "Obra para eliminar")
+        {
+            using var ctx = _bd.NuevoContexto();
+            var obra = new Obra { Nombre = nombre, Estado = "En planeación", FechaCreacion = DateTime.Now };
+            ctx.Obras.Add(obra);
+            ctx.SaveChanges();
+            return obra.Id;
+        }
+
+        private int MaterialEnObra(int obraId)
+        {
+            using var ctx = _bd.NuevoContexto();
+            var material = new Material { Nombre = "Arena", UnidadMedida = "m3", Activo = true };
+            ctx.Materiales.Add(material);
+            ctx.SaveChanges();
+            var registro = new ObraMaterial
+            {
+                ObraId = obraId, MaterialId = material.Id, Cantidad = 10, Estado = "Pedido",
+                FechaRegistro = DateTime.Now, RegistradoPorUsuarioId = AdminId
+            };
+            ctx.ObraMateriales.Add(registro);
+            ctx.SaveChanges();
+            return registro.Id;
+        }
+
+        [Fact]
+        public async Task Eliminar_ObraSinRegistros_LaElimina()
+        {
+            var id = ObraGuardada();
+
+            var resultado = await Servicio().EliminarAsync(Admin, id);
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+            using var verificacion = _bd.NuevoContexto();
+            Assert.False(await verificacion.Obras.AnyAsync(o => o.Id == id));
+        }
+
+        [Fact]
+        public async Task Eliminar_ObraConAvancesYMateriales_DiceQueLaBloquea()
+        {
+            var id = ObraGuardada();
+            using (var ctx = _bd.NuevoContexto())
+            {
+                ctx.Avances.AddRange(
+                    new Avance { ObraId = id, RegistradoPorUsuarioId = AdminId, Descripcion = "Excavación" },
+                    new Avance { ObraId = id, RegistradoPorUsuarioId = AdminId, Descripcion = "Cimentación" });
+                ctx.SaveChanges();
+            }
+            MaterialEnObra(id);
+
+            var resultado = await Servicio().EliminarAsync(Admin, id);
+
+            Assert.Equal(StatusCodes.Status409Conflict, resultado.CodigoError);
+            Assert.Equal(
+                "No se puede eliminar la obra porque tiene 2 avances registrados y 1 material registrado. " +
+                "Estos registros forman parte del historial de la obra.",
+                resultado.Mensaje);
+        }
+
+        [Fact]
+        public async Task Eliminar_ObraDestinoDeUnRetiro_DiceQueLaBloqueaEnLugarDeFallar()
+        {
+            // La obra no tiene materiales propios, pero recibió material retirado de otra obra.
+            var origen = ObraGuardada("Obra con bodega");
+            var registro = MaterialEnObra(origen);
+            var destino = ObraGuardada("Obra que recibe");
+            using (var ctx = _bd.NuevoContexto())
+            {
+                ctx.RetirosMaterial.Add(new RetiroMaterial
+                {
+                    ObraMaterialId = registro, Cantidad = 2, RetiradoPor = "Maestro de obra",
+                    ObraDestinoId = destino, RegistradoPorUsuarioId = AdminId, FechaRetiro = DateTime.Now
+                });
+                ctx.SaveChanges();
+            }
+
+            var resultado = await Servicio().EliminarAsync(Admin, destino);
+
+            Assert.Equal(StatusCodes.Status409Conflict, resultado.CodigoError);
+            Assert.Contains("1 retiro de material de otra obra con destino a esta", resultado.Mensaje);
         }
     }
 }
