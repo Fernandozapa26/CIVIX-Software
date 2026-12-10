@@ -278,6 +278,89 @@
   }
 }
 
+/* Control de presupuesto en el detalle de la obra (ADR-0004) */
+.detail__finanzas {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--cx-gris-suave);
+  border-left: 4px solid var(--cx-verde);
+  border-radius: 10px;
+
+  &:has(.is-excedido) {
+    border-left-color: var(--cx-rojo);
+  }
+}
+
+.detail__finanzas-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  color: var(--cx-petroleo);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.detail__finanzas-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0 0 0.75rem;
+
+  dt {
+    color: var(--cx-texto-tenue);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.2rem 0 0;
+    color: var(--cx-petroleo);
+    font-weight: 700;
+  }
+}
+
+.detail__finanzas-porcentaje {
+  margin-left: 0.35rem;
+  color: var(--cx-texto-tenue);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.detail__finanzas-saldo {
+  color: var(--cx-verde) !important;
+}
+
+.detail__finanzas-datos.is-excedido .detail__finanzas-saldo {
+  color: var(--cx-rojo) !important;
+}
+
+.detail__finanzas-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cx-gris-suave);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--cx-verde);
+  }
+
+  &.is-excedido span {
+    background: var(--cx-rojo);
+  }
+}
+
+.detail__finanzas-nota {
+  margin: 0.6rem 0 0;
+  color: var(--cx-texto-tenue);
+  font-size: 0.85rem;
+}
+
 fieldset {
   min-width: 0;
 }
@@ -296,7 +379,8 @@ fieldset {
   }
 
   .obras__grid-3,
-  .detail__grid {
+  .detail__grid,
+  .detail__finanzas-datos {
     grid-template-columns: 1fr;
   }
 

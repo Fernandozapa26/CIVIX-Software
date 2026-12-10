@@ -489,10 +489,71 @@
               <dd>{{ obra.personal }} {{ obra.personal === 1 ? 'persona' : 'personas' }}</dd>
             </div>
           </dl>
+
+          @if (puedeGestionar() && !obra.archivada) {
+            <section class="detail__finanzas" aria-labelledby="titulo-finanzas-obra" aria-live="polite">
+              <h3 id="titulo-finanzas-obra" class="detail__finanzas-titulo">
+                <i class="bi bi-cash-coin" aria-hidden="true"></i>Control de presupuesto
+              </h3>
+
+              @if (cargandoResumen()) {
+                <p class="detail__finanzas-nota">Calculando el saldo…</p>
+              } @else if (errorResumen()) {
+                <p class="detail__finanzas-nota">{{ errorResumen() }}</p>
+              } @else if (resumenFinanciero(); as finanzas) {
+                <dl class="detail__finanzas-datos" [class.is-excedido]="finanzas.excedido">
+                  <div>
+                    <dt>Ejecutado en materiales</dt>
+                    <dd>
+                      {{ formatearPesos(finanzas.ejecutado) }}
+                      <span class="detail__finanzas-porcentaje">{{ finanzas.porcentajeEjecutado }} %</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ finanzas.excedido ? 'Sobrecosto' : 'Saldo disponible' }}</dt>
+                    <dd class="detail__finanzas-saldo">
+                      {{ formatearPesos(finanzas.excedido ? -finanzas.saldo : finanzas.saldo) }}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div
+                  class="detail__finanzas-barra"
+                  [class.is-excedido]="finanzas.excedido"
+                  role="progressbar"
+                  aria-label="Porcentaje del presupuesto ejecutado en materiales"
+                  [attr.aria-valuenow]="finanzas.porcentajeEjecutado"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <span [style.width.%]="finanzas.porcentajeEjecutado > 100 ? 100 : finanzas.porcentajeEjecutado"></span>
+                </div>
+
+                @if (finanzas.presupuesto === 0) {
+                  <p class="detail__finanzas-nota">
+                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Esta obra no tiene presupuesto asignado.
+                  </p>
+                }
+                @if (finanzas.materialesSinPrecio > 0) {
+                  <p class="detail__finanzas-nota">
+                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+                    {{ finanzas.materialesSinPrecio }}
+                    {{ finanzas.materialesSinPrecio === 1 ? 'material no tiene' : 'materiales no tienen' }} precio
+                    y no {{ finanzas.materialesSinPrecio === 1 ? 'suma' : 'suman' }} al ejecutado.
+                  </p>
+                }
+              }
+            </section>
+          }
         </div>
 
         <footer class="cx-modal__footer">
           <button type="button" class="cx-btn cx-btn--secondary" (click)="obraDetalle.set(null)">Cerrar</button>
+          @if (resumenFinanciero()?.cotizacionNumero; as numeroCotizacion) {
+            <button type="button" class="cx-btn cx-btn--secondary" (click)="verCotizacion(numeroCotizacion)">
+              <i class="bi bi-file-earmark-text" aria-hidden="true"></i>Ver cotización
+            </button>
+          }
           @if (puedeGestionar() && !obra.archivada) {
             <button type="button" class="cx-btn cx-btn--primary" (click)="editarDesdeDetalle(obra)">
               <i class="bi bi-pencil" aria-hidden="true"></i>Editar obra
