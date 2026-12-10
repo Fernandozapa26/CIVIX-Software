@@ -138,8 +138,8 @@ VALUES
 
 /* Avances (35 % acumulado) */
 INSERT INTO dbo.AvancesObra (ObraId, RegistradoPorUsuarioId, Fecha, Descripcion, PorcentajeAvance, Imagenes) VALUES
-    (@obraId, @ing, DATEADD(DAY, -40, @hoy), N'Cimentación terminada: zapatas y vigas de amarre fundidas.', 15.00, NULL),
-    (@obraId, @ing, DATEADD(DAY, -12, @hoy), N'Mampostería al 60 % y columnetas fundidas.', 20.00, NULL);
+    (@obraId, @ing, DATEADD(DAY, -40, @hoy), N'Cimentación terminada: zapatas y vigas de amarre fundidas.', 15.00, N''),
+    (@obraId, @ing, DATEADD(DAY, -12, @hoy), N'Mampostería al 60 % y columnetas fundidas.', 20.00, N'');
 
 /* Pagos del cliente */
 INSERT INTO dbo.PagosObra (ObraId, Tipo, Valor, FechaPago, MedioPago, Referencia, Observacion, FechaRegistro, RegistradoPorUsuarioId) VALUES
