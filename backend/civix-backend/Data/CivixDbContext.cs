@@ -36,6 +36,11 @@ namespace civix_backend.Data
 
         public DbSet<RetiroMaterial> RetirosMaterial { get; set; } = null!;
 
+        // --- Control financiero de la obra (script 010) ---
+        public DbSet<GastoObra> GastosObra { get; set; } = null!;
+
+        public DbSet<PagoObra> PagosObra { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

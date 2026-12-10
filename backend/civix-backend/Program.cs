@@ -32,6 +32,8 @@ builder.Services.AddScoped<ObraMaterialesService>();
 builder.Services.AddScoped<ObrasService>();
 builder.Services.AddScoped<CotizacionesService>();
 builder.Services.AddScoped<InicioService>();
+builder.Services.AddScoped<FinanzasService>();
+builder.Services.AddSingleton<SoportesGastoService>();
 
 // --- Autenticación y autorización ---
 

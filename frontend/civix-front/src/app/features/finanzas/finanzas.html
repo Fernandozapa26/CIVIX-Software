@@ -1,0 +1,720 @@
+<section class="finanzas-pagina">
+  <header class="cx-page-header">
+    <div>
+      <p class="cx-eyebrow">Seguimiento financiero</p>
+      <h1 class="cx-title">Finanzas de obra</h1>
+      <p class="cx-subtitle">
+        Presupuesto contra lo ejecutado, gastos con su soporte y pagos del cliente de cada obra.
+      </p>
+    </div>
+  </header>
+
+  <!-- SELECTOR DE OBRA -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      @if (cargandoObras()) {
+        <div class="d-flex align-items-center gap-2 text-muted" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          Cargando obras…
+        </div>
+      } @else if (errorObras()) {
+        <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0" role="alert">
+          <span>{{ errorObras() }}</span>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargarObras()">
+            Reintentar
+          </button>
+        </div>
+      } @else if (obras().length === 0) {
+        <p class="text-muted mb-0">
+          <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
+          No tienes obras disponibles. Un administrador debe crear la obra o asignártela.
+        </p>
+      } @else {
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6 col-lg-5">
+            <label for="fin-obra" class="form-label fw-semibold">Obra</label>
+            <select
+              id="fin-obra"
+              class="form-select"
+              [value]="obraSeleccionadaId() ?? ''"
+              (change)="seleccionarObra($any($event.target).value)"
+            >
+              @for (obra of obras(); track obra.id) {
+                <option [value]="obra.id" [selected]="obra.id === obraSeleccionadaId()">
+                  {{ obra.nombre }}
+                </option>
+              }
+            </select>
+          </div>
+          @if (obraSeleccionada(); as obra) {
+            <div class="col-md-6 col-lg-7 text-muted small">
+              <span class="badge text-bg-light border me-2">{{ obra.estado }}</span>
+              @if (resumen()?.cotizacionNumero; as numero) {
+                <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Cotización {{ numero }}
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (cargando() && !datos()) {
+    <div class="d-flex align-items-center gap-2 text-muted py-5 justify-content-center" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Cargando finanzas…
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="error.set(null); cargar()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (resumen(); as r) {
+    <!-- SEMÁFORO -->
+    <div [class]="claseSemaforo(r.semaforo)" role="status">
+      <i class="bi me-2" [class]="iconoSemaforo(r.semaforo)" aria-hidden="true"></i>
+      <strong>{{ r.semaforo }}.</strong>&nbsp;{{ r.mensajeSemaforo }}
+    </div>
+
+    <!-- INDICADORES -->
+    <div class="indicadores mb-4">
+      <div class="indicador cx-card">
+        <span class="indicador-etiqueta">Presupuesto de costos</span>
+        <span class="indicador-valor">{{ formatearMoneda(r.presupuesto) }}</span>
+        <span class="indicador-nota">Lo que la obra puede gastar</span>
+      </div>
+      <div class="indicador cx-card">
+        <span class="indicador-etiqueta">Ejecutado</span>
+        <span class="indicador-valor">{{ formatearMoneda(r.totalEjecutado) }}</span>
+        <span class="indicador-nota">
+          Materiales {{ formatearMoneda(r.ejecutadoMateriales) }} · Gastos
+          {{ formatearMoneda(r.ejecutadoGastos) }}
+        </span>
+      </div>
+      <div class="indicador cx-card" [class.indicador--negativo]="r.saldo < 0">
+        <span class="indicador-etiqueta">{{ r.saldo < 0 ? 'Sobrecosto' : 'Saldo por ejecutar' }}</span>
+        <span class="indicador-valor">{{ formatearMoneda(r.saldo < 0 ? -r.saldo : r.saldo) }}</span>
+        <span class="indicador-nota">Presupuesto − ejecutado</span>
+      </div>
+      <div class="indicador cx-card">
+        <span class="indicador-etiqueta">Valor del contrato</span>
+        <span class="indicador-valor">{{ formatearMoneda(r.valorContrato) }}</span>
+        <span class="indicador-nota">Lo que paga el cliente (con IVA)</span>
+      </div>
+      <div class="indicador cx-card">
+        <span class="indicador-etiqueta">Cobrado al cliente</span>
+        <span class="indicador-valor">{{ formatearMoneda(r.totalCobrado) }}</span>
+        <span class="indicador-nota">{{ r.porcentajeCobrado }} % del contrato</span>
+      </div>
+      <div class="indicador cx-card">
+        <span class="indicador-etiqueta">Cartera por cobrar</span>
+        <span class="indicador-valor">{{ formatearMoneda(r.porCobrar) }}</span>
+        <span class="indicador-nota" [class.text-danger]="r.flujoCaja < 0">
+          Flujo de caja: {{ formatearMoneda(r.flujoCaja) }}
+        </span>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <!-- EJECUCIÓN VS AVANCE -->
+      <div class="col-lg-6">
+        <section class="cx-card bloque h-100" aria-labelledby="titulo-ejecucion">
+          <h2 id="titulo-ejecucion" class="h6 fw-semibold mb-3">
+            <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Gasto frente a avance físico
+          </h2>
+
+          <div class="comparacion">
+            <div class="comparacion-fila">
+              <span>Presupuesto ejecutado</span>
+              <strong>{{ r.porcentajeEjecutado }} %</strong>
+            </div>
+            <div
+              class="barra"
+              [class.barra--roja]="r.saldo < 0"
+              role="progressbar"
+              aria-label="Porcentaje del presupuesto ejecutado"
+              [attr.aria-valuenow]="r.porcentajeEjecutado"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span [style.width.%]="porcentajeBarra(r.porcentajeEjecutado)"></span>
+            </div>
+
+            <div class="comparacion-fila mt-3">
+              <span>Avance físico de la obra</span>
+              <strong>{{ r.avanceFisico }} %</strong>
+            </div>
+            <div
+              class="barra barra--avance"
+              role="progressbar"
+              aria-label="Avance físico de la obra"
+              [attr.aria-valuenow]="r.avanceFisico"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span [style.width.%]="porcentajeBarra(r.avanceFisico)"></span>
+            </div>
+          </div>
+
+          <p class="small text-secondary mt-3 mb-0">
+            Desviación: <strong>{{ r.desviacion > 0 ? '+' : '' }}{{ r.desviacion }} puntos</strong>.
+            Si el gasto supera el avance en más de 10 puntos, la obra queda "En riesgo".
+            @if (r.ivaPagado > 0) {
+              IVA pagado a proveedores: {{ formatearMoneda(r.ivaPagado) }}.
+            }
+          </p>
+          @if (r.materialesSinPrecio > 0) {
+            <p class="small text-warning-emphasis mt-2 mb-0">
+              <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+              {{ r.materialesSinPrecio }} material(es) sin precio: edítalos en Materiales para que el control sea completo.
+            </p>
+          }
+        </section>
+      </div>
+
+      <!-- POR CATEGORÍA -->
+      <div class="col-lg-6">
+        <section class="cx-card bloque h-100" aria-labelledby="titulo-categorias">
+          <h2 id="titulo-categorias" class="h6 fw-semibold mb-3">
+            <i class="bi bi-pie-chart me-2" aria-hidden="true"></i>Ejecutado por categoría
+          </h2>
+
+          @for (cat of categoriasConValor(); track cat.categoria) {
+            <div class="categoria">
+              <div class="comparacion-fila">
+                <span>{{ cat.categoria }}</span>
+                <span class="cx-num">
+                  {{ formatearMoneda(cat.valor) }}
+                  <span class="text-secondary small">· {{ cat.porcentaje }} %</span>
+                </span>
+              </div>
+              <div class="barra barra--delgada" aria-hidden="true">
+                <span [style.width.%]="porcentajeBarra(cat.porcentaje)"></span>
+              </div>
+            </div>
+          } @empty {
+            <p class="text-secondary small mb-0">Todavía no hay costos registrados en esta obra.</p>
+          }
+        </section>
+      </div>
+    </div>
+
+    <!-- MENSAJES -->
+    <div aria-live="polite">
+      @if (mensajeExito()) {
+        <div class="alert alert-success d-flex justify-content-between align-items-center" role="status">
+          <span><i class="bi bi-check-circle me-2" aria-hidden="true"></i>{{ mensajeExito() }}</span>
+          <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="mensajeExito.set(null)"></button>
+        </div>
+      }
+      @if (mensajeAdvertencia()) {
+        <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
+          <span><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>{{ mensajeAdvertencia() }}</span>
+          <button type="button" class="btn-close" aria-label="Cerrar advertencia" (click)="mensajeAdvertencia.set(null)"></button>
+        </div>
+      }
+    </div>
+
+    <!-- FORMULARIO DE GASTO -->
+    @if (panel() === 'gasto') {
+      <div class="card border-0 shadow-sm mb-4 panel-formulario">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <h2 class="h5 mb-0 fw-semibold">
+            <i class="bi bi-receipt me-2" aria-hidden="true"></i>
+            {{ gastoEditado() ? 'Editar gasto ' + gastoEditado()!.numeroSoporte : 'Registrar gasto' }}
+          </h2>
+          <button type="button" class="btn-close" aria-label="Cerrar formulario" (click)="cerrarPanel()"></button>
+        </div>
+
+        <form class="card-body" [formGroup]="formGasto" (ngSubmit)="guardarGasto()" novalidate>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="g-categoria" class="form-label fw-semibold">
+                Categoría <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <select id="g-categoria" class="form-select" formControlName="categoria" aria-required="true">
+                @for (c of categorias; track c) {
+                  <option [ngValue]="c">{{ c }}</option>
+                }
+              </select>
+              <div class="form-text">Los materiales se registran en el módulo Materiales.</div>
+            </div>
+
+            <div class="col-md-8">
+              <label for="g-concepto" class="form-label fw-semibold">
+                Concepto <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="g-concepto"
+                type="text"
+                class="form-control"
+                formControlName="concepto"
+                maxlength="250"
+                placeholder="Ej.: Cuadrilla de mampostería, semana 1"
+                aria-required="true"
+                [class.is-invalid]="invalido(formGasto.controls.concepto)"
+              />
+              <div class="invalid-feedback">Describe el gasto.</div>
+            </div>
+
+            <div class="col-md-5">
+              <label for="g-proveedor" class="form-label fw-semibold">
+                Proveedor o contratista <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="g-proveedor"
+                type="text"
+                class="form-control"
+                formControlName="proveedorNombre"
+                maxlength="150"
+                aria-required="true"
+                [class.is-invalid]="invalido(formGasto.controls.proveedorNombre)"
+              />
+              <div class="invalid-feedback">Escribe el nombre del proveedor.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label for="g-documento" class="form-label fw-semibold">NIT o cédula</label>
+              <input
+                id="g-documento"
+                type="text"
+                class="form-control"
+                formControlName="proveedorDocumento"
+                maxlength="25"
+                placeholder="900123456-8"
+                aria-describedby="g-documento-ayuda"
+              />
+              <div id="g-documento-ayuda" class="form-text">Con guion se valida el dígito de verificación.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="g-soporte" class="form-label fw-semibold">
+                N.º de factura o recibo <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="g-soporte"
+                type="text"
+                class="form-control"
+                formControlName="numeroSoporte"
+                maxlength="50"
+                placeholder="FE-1234"
+                aria-required="true"
+                [class.is-invalid]="invalido(formGasto.controls.numeroSoporte)"
+              />
+              <div class="invalid-feedback">Todo gasto necesita su soporte.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label for="g-fecha" class="form-label fw-semibold">
+                Fecha <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="g-fecha"
+                type="date"
+                class="form-control"
+                formControlName="fechaGasto"
+                [max]="hoy"
+                aria-required="true"
+                [class.is-invalid]="invalido(formGasto.controls.fechaGasto)"
+              />
+            </div>
+
+            <div class="col-md-3">
+              <label for="g-base" class="form-label fw-semibold">
+                Valor antes de IVA <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <div class="input-group has-validation">
+                <span class="input-group-text">$</span>
+                <input
+                  id="g-base"
+                  type="number"
+                  class="form-control"
+                  formControlName="valorBase"
+                  min="0.01"
+                  step="any"
+                  aria-required="true"
+                  [class.is-invalid]="invalido(formGasto.controls.valorBase)"
+                />
+                <div class="invalid-feedback">Debe ser mayor que cero.</div>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <label for="g-iva" class="form-label fw-semibold">IVA facturado</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input
+                  id="g-iva"
+                  type="number"
+                  class="form-control"
+                  formControlName="valorIva"
+                  min="0"
+                  step="any"
+                  [class.is-invalid]="invalido(formGasto.controls.valorIva)"
+                />
+                <button type="button" class="btn btn-outline-secondary" (click)="calcularIva()" title="Calcular el 19 %">
+                  19 %
+                </button>
+              </div>
+              <div class="form-text">0 si el proveedor no cobra IVA.</div>
+            </div>
+
+            <div class="col-md-3">
+              <span class="form-label fw-semibold d-block">Total del soporte</span>
+              <p class="total-formulario cx-num mb-0">{{ formatearMoneda(totalFormularioGasto()) }}</p>
+            </div>
+
+            <div class="col-md-6">
+              <label for="g-archivo" class="form-label fw-semibold">Archivo de la factura</label>
+              <input
+                id="g-archivo"
+                type="file"
+                class="form-control"
+                accept=".pdf,.jpg,.jpeg,.png"
+                (change)="elegirArchivo($event)"
+              />
+              <div class="form-text">
+                PDF, JPG o PNG, máximo 5 MB.
+                @if (gastoEditado()?.tieneArchivoSoporte) {
+                  Ya tiene un archivo: si eliges otro, lo reemplaza.
+                }
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="g-observacion" class="form-label fw-semibold">Observación</label>
+              <input id="g-observacion" type="text" class="form-control" formControlName="observacion" maxlength="500" />
+            </div>
+          </div>
+
+          @if (errorFormulario()) {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">{{ errorFormulario() }}</div>
+          }
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" class="btn btn-outline-secondary" (click)="cerrarPanel()">Cancelar</button>
+            <button type="submit" class="btn btn-warning fw-semibold" [disabled]="guardando()">
+              @if (guardando()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-check-lg me-2" aria-hidden="true"></i>
+              }
+              {{ gastoEditado() ? 'Guardar cambios' : 'Registrar gasto' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- FORMULARIO DE PAGO -->
+    @if (panel() === 'pago') {
+      <div class="card border-0 shadow-sm mb-4 panel-formulario">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <h2 class="h5 mb-0 fw-semibold">
+            <i class="bi bi-cash-stack me-2" aria-hidden="true"></i>
+            {{ pagoEditado() ? 'Editar pago' : 'Registrar pago del cliente' }}
+          </h2>
+          <button type="button" class="btn-close" aria-label="Cerrar formulario" (click)="cerrarPanel()"></button>
+        </div>
+
+        <form class="card-body" [formGroup]="formPago" (ngSubmit)="guardarPago()" novalidate>
+          <p class="small text-secondary">
+            Falta por cobrar: <strong>{{ formatearMoneda(r.porCobrar + (pagoEditado()?.valor ?? 0)) }}</strong>
+          </p>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label for="p-tipo" class="form-label fw-semibold">Tipo <span class="text-danger" aria-hidden="true">*</span></label>
+              <select id="p-tipo" class="form-select" formControlName="tipo">
+                @for (t of tiposPago; track t) {
+                  <option [ngValue]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="p-valor" class="form-label fw-semibold">Valor <span class="text-danger" aria-hidden="true">*</span></label>
+              <div class="input-group has-validation">
+                <span class="input-group-text">$</span>
+                <input
+                  id="p-valor"
+                  type="number"
+                  class="form-control"
+                  formControlName="valor"
+                  min="0.01"
+                  step="any"
+                  aria-required="true"
+                  [class.is-invalid]="invalido(formPago.controls.valor)"
+                />
+                <div class="invalid-feedback">Debe ser mayor que cero.</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label for="p-fecha" class="form-label fw-semibold">Fecha <span class="text-danger" aria-hidden="true">*</span></label>
+              <input id="p-fecha" type="date" class="form-control" formControlName="fechaPago" [max]="hoy" />
+            </div>
+            <div class="col-md-3">
+              <label for="p-medio" class="form-label fw-semibold">Medio de pago <span class="text-danger" aria-hidden="true">*</span></label>
+              <select id="p-medio" class="form-select" formControlName="medioPago">
+                @for (m of mediosPago; track m) {
+                  <option [ngValue]="m">{{ m }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="p-referencia" class="form-label fw-semibold">Referencia</label>
+              <input
+                id="p-referencia"
+                type="text"
+                class="form-control"
+                formControlName="referencia"
+                maxlength="100"
+                placeholder="N.º de transferencia o recibo de caja"
+              />
+            </div>
+            <div class="col-md-8">
+              <label for="p-observacion" class="form-label fw-semibold">Observación</label>
+              <input id="p-observacion" type="text" class="form-control" formControlName="observacion" maxlength="500" />
+            </div>
+          </div>
+
+          @if (errorFormulario()) {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">{{ errorFormulario() }}</div>
+          }
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" class="btn btn-outline-secondary" (click)="cerrarPanel()">Cancelar</button>
+            <button type="submit" class="btn btn-warning fw-semibold" [disabled]="guardando()">
+              @if (guardando()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-check-lg me-2" aria-hidden="true"></i>
+              }
+              {{ pagoEditado() ? 'Guardar cambios' : 'Registrar pago' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- PESTAÑAS: GASTOS / PAGOS -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <div class="pestanas" role="tablist" aria-label="Movimientos de la obra">
+          <button
+            type="button"
+            role="tab"
+            class="pestana"
+            [class.active]="pestana() === 'gastos'"
+            [attr.aria-selected]="pestana() === 'gastos'"
+            (click)="pestana.set('gastos')"
+          >
+            <i class="bi bi-receipt me-1" aria-hidden="true"></i>Gastos ({{ datos()?.gastos.length ?? 0 }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="pestana"
+            [class.active]="pestana() === 'pagos'"
+            [attr.aria-selected]="pestana() === 'pagos'"
+            (click)="pestana.set('pagos')"
+          >
+            <i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Pagos del cliente ({{ datos()?.pagos.length ?? 0 }})
+          </button>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          @if (pestana() === 'gastos') {
+            <label for="fin-filtro" class="visually-hidden">Filtrar por categoría</label>
+            <select
+              id="fin-filtro"
+              class="form-select form-select-sm w-auto"
+              [value]="filtroCategoria()"
+              (change)="filtroCategoria.set($any($event.target).value)"
+            >
+              <option value="Todas">Todas las categorías</option>
+              @for (c of categorias; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+            <button type="button" class="btn btn-warning btn-sm fw-semibold" (click)="abrirGasto()">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar gasto
+            </button>
+          } @else {
+            <button type="button" class="btn btn-warning btn-sm fw-semibold" (click)="abrirPago()">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar pago
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          @if (pestana() === 'gastos') {
+            <table class="table table-hover align-middle mb-0">
+              <caption class="visually-hidden">Gastos de la obra</caption>
+              <thead class="table-light">
+                <tr>
+                  <th scope="col" class="ps-4 py-3">Fecha</th>
+                  <th scope="col">Categoría</th>
+                  <th scope="col">Concepto y proveedor</th>
+                  <th scope="col">Soporte</th>
+                  <th scope="col" class="text-end">Base</th>
+                  <th scope="col" class="text-end">IVA</th>
+                  <th scope="col" class="text-end">Total</th>
+                  <th scope="col" class="text-end pe-4">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of gastosFiltrados(); track g.id) {
+                  <tr>
+                    <td class="ps-4 text-nowrap">{{ formatearFecha(g.fechaGasto, false) }}</td>
+                    <td><span class="cx-chip cx-chip--info">{{ g.categoria }}</span></td>
+                    <td>
+                      <span class="fw-semibold">{{ g.concepto }}</span>
+                      <span class="d-block small text-secondary">
+                        {{ g.proveedorNombre }}
+                        @if (g.proveedorDocumento) {
+                          · {{ g.proveedorDocumento }}
+                        }
+                      </span>
+                    </td>
+                    <td class="text-nowrap">
+                      {{ g.numeroSoporte }}
+                      @if (g.tieneArchivoSoporte) {
+                        <button
+                          type="button"
+                          class="btn btn-link btn-sm p-0 ms-1"
+                          (click)="verSoporte(g)"
+                          [attr.aria-label]="'Ver archivo del soporte ' + g.numeroSoporte"
+                          title="Ver archivo"
+                        >
+                          <i class="bi bi-paperclip" aria-hidden="true"></i>
+                        </button>
+                      } @else {
+                        <span class="d-block small text-secondary">Sin archivo</span>
+                      }
+                    </td>
+                    <td class="text-end text-nowrap">{{ formatearMoneda(g.valorBase) }}</td>
+                    <td class="text-end text-nowrap">{{ formatearMoneda(g.valorIva) }}</td>
+                    <td class="text-end text-nowrap fw-semibold">{{ formatearMoneda(g.valorTotal) }}</td>
+                    <td class="text-end pe-4 text-nowrap">
+                      @if (confirmarEliminar() === 'g' + g.id) {
+                        <span class="small me-2">¿Eliminar?</span>
+                        <button type="button" class="btn btn-sm btn-danger me-1" [disabled]="guardando()" (click)="eliminarGasto(g)">
+                          Sí
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmarEliminar.set(null)">No</button>
+                      } @else if (puedeModificar(g.registradoPorUsuarioId)) {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary me-1"
+                          (click)="abrirGasto(g)"
+                          [attr.aria-label]="'Editar gasto ' + g.numeroSoporte"
+                          title="Editar"
+                        >
+                          <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          (click)="pedirEliminar('g' + g.id)"
+                          [attr.aria-label]="'Eliminar gasto ' + g.numeroSoporte"
+                          title="Eliminar"
+                        >
+                          <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                      } @else {
+                        <span class="small text-secondary">{{ g.registradoPor }}</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="8" class="text-center py-5 text-secondary">
+                      No hay gastos registrados{{ filtroCategoria() === 'Todas' ? '' : ' en esta categoría' }}.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              @if (gastosFiltrados().length > 0) {
+                <tfoot>
+                  <tr class="fw-semibold">
+                    <td colspan="6" class="ps-4 text-end">Total</td>
+                    <td class="text-end text-nowrap">{{ formatearMoneda(totalGastosFiltrados()) }}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              }
+            </table>
+          } @else {
+            <table class="table table-hover align-middle mb-0">
+              <caption class="visually-hidden">Pagos del cliente</caption>
+              <thead class="table-light">
+                <tr>
+                  <th scope="col" class="ps-4 py-3">Fecha</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Medio</th>
+                  <th scope="col">Referencia</th>
+                  <th scope="col" class="text-end">Valor</th>
+                  <th scope="col">Registró</th>
+                  <th scope="col" class="text-end pe-4">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of datos()?.pagos ?? []; track p.id) {
+                  <tr>
+                    <td class="ps-4 text-nowrap">{{ formatearFecha(p.fechaPago, false) }}</td>
+                    <td><span class="cx-chip cx-chip--success">{{ p.tipo }}</span></td>
+                    <td>{{ p.medioPago }}</td>
+                    <td>{{ p.referencia ?? '—' }}</td>
+                    <td class="text-end text-nowrap fw-semibold">{{ formatearMoneda(p.valor) }}</td>
+                    <td class="small">{{ p.registradoPor }}</td>
+                    <td class="text-end pe-4 text-nowrap">
+                      @if (confirmarEliminar() === 'p' + p.id) {
+                        <span class="small me-2">¿Eliminar?</span>
+                        <button type="button" class="btn btn-sm btn-danger me-1" [disabled]="guardando()" (click)="eliminarPago(p)">
+                          Sí
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmarEliminar.set(null)">No</button>
+                      } @else if (puedeModificar(p.registradoPorUsuarioId)) {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary me-1"
+                          (click)="abrirPago(p)"
+                          aria-label="Editar pago"
+                          title="Editar"
+                        >
+                          <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          (click)="pedirEliminar('p' + p.id)"
+                          aria-label="Eliminar pago"
+                          title="Eliminar"
+                        >
+                          <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="text-center py-5 text-secondary">
+                      El cliente todavía no ha hecho pagos en esta obra.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

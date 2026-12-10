@@ -94,6 +94,13 @@ export class MainLayout {
       roles: ROLES_GESTION,
     },
     {
+      label: 'Finanzas',
+      icon: 'bi-cash-coin',
+      route: '/app/finanzas',
+      descripcion: 'Gastos, pagos y presupuesto',
+      roles: ROLES_GESTION,
+    },
+    {
       label: 'Avances',
       icon: 'bi-graph-up-arrow',
       route: '/app/avances',
