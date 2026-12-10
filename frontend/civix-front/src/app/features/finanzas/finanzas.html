@@ -513,7 +513,7 @@
             [attr.aria-selected]="pestana() === 'gastos'"
             (click)="pestana.set('gastos')"
           >
-            <i class="bi bi-receipt me-1" aria-hidden="true"></i>Gastos ({{ datos()?.gastos.length ?? 0 }})
+            <i class="bi bi-receipt me-1" aria-hidden="true"></i>Gastos ({{ (datos()?.gastos ?? []).length }})
           </button>
           <button
             type="button"
@@ -523,7 +523,7 @@
             [attr.aria-selected]="pestana() === 'pagos'"
             (click)="pestana.set('pagos')"
           >
-            <i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Pagos del cliente ({{ datos()?.pagos.length ?? 0 }})
+            <i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Pagos del cliente ({{ (datos()?.pagos ?? []).length }})
           </button>
         </div>
 
