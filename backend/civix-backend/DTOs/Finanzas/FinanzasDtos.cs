@@ -20,9 +20,18 @@ namespace civix_backend.DTOs.Finanzas
         [StringLength(25)]
         public string? ProveedorDocumento { get; set; }
 
-        [Required(ErrorMessage = "Escribe el número de la factura, cuenta de cobro o recibo.")]
+        /// <summary>
+        /// Número de la factura, cuenta de cobro o recibo del proveedor. Obligatorio salvo cuando
+        /// <see cref="SoporteInterno"/> es verdadero: entonces CIVIX genera el número y este se ignora.
+        /// </summary>
         [StringLength(50, ErrorMessage = "El número del soporte admite máximo 50 caracteres.")]
         public string NumeroSoporte { get; set; } = string.Empty;
+
+        /// <summary>
+        /// El proveedor no entregó factura: CIVIX genera un documento soporte consecutivo (DS-AAAA-NNNN).
+        /// Solo se tiene en cuenta al registrar el gasto; después no se puede cambiar.
+        /// </summary>
+        public bool SoporteInterno { get; set; }
 
         [Required(ErrorMessage = "Indica la fecha del gasto.")]
         public DateTime? FechaGasto { get; set; }
@@ -68,6 +77,8 @@ namespace civix_backend.DTOs.Finanzas
         public string ProveedorNombre { get; set; } = string.Empty;
         public string? ProveedorDocumento { get; set; }
         public string NumeroSoporte { get; set; } = string.Empty;
+        /// <summary>Verdadero si <see cref="NumeroSoporte"/> es un documento soporte generado por CIVIX.</summary>
+        public bool SoporteInterno { get; set; }
         public DateTime FechaGasto { get; set; }
         public decimal ValorBase { get; set; }
         public decimal ValorIva { get; set; }

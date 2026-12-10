@@ -22,8 +22,17 @@ namespace civix_backend.Models
         /// <summary>NIT o cédula del proveedor, normalizado (solo dígitos y, si aplica, "-DV").</summary>
         public string? ProveedorDocumento { get; set; }
 
-        /// <summary>Número de la factura, cuenta de cobro o recibo que soporta el gasto.</summary>
+        /// <summary>
+        /// Número de la factura, cuenta de cobro o recibo que soporta el gasto. Si <see cref="SoporteInterno"/>
+        /// es verdadero, es el documento soporte que generó CIVIX (DS-AAAA-NNNN).
+        /// </summary>
         public string NumeroSoporte { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Verdadero si el proveedor no entregó factura y CIVIX generó un documento soporte con
+        /// consecutivo propio (script 014). Ese número no se puede editar.
+        /// </summary>
+        public bool SoporteInterno { get; set; }
 
         public DateTime FechaGasto { get; set; }
 
@@ -82,6 +91,23 @@ namespace civix_backend.Models
         public Obra Obra { get; set; } = null!;
 
         public Usuario RegistradoPor { get; set; } = null!;
+    }
+
+    /// <summary>
+    /// Tabla dbo.ConsecutivosDocumentoSoporte (script 014): último número de documento soporte
+    /// usado en cada año. Se aumenta en la misma transacción en que se guarda el gasto.
+    /// </summary>
+    public class ConsecutivoDocumentoSoporte
+    {
+        public int Anio { get; set; }
+
+        /// <summary>Último consecutivo usado en el año (0 si todavía no hay ninguno).</summary>
+        public int Ultimo { get; set; }
+
+        public const string Prefijo = "DS";
+
+        /// <summary>Número del documento soporte, por ejemplo DS-2026-0001.</summary>
+        public static string Formatear(int anio, int consecutivo) => $"{Prefijo}-{anio}-{consecutivo:D4}";
     }
 
     /// <summary>Categorías de los gastos de obra (CHECK de dbo.GastosObra).</summary>

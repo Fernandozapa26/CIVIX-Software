@@ -27,6 +27,7 @@ nivel de compatibilidad a la versión del motor, así que no hay que editarlo an
 | 10 | `scripts/011_parametros_tributarios_aiu.sql` | Tabla `ParametrosTributarios` (IVA, retención, UVT, AIU sugerido) y liquidación con AIU e IVA en `Cotizaciones` | Sí |
 | 11 | `scripts/012_verificacion_correo_documento.sql` | Verificación del correo con código y tipo/número de documento y teléfono en `Usuarios` | Sí |
 | 12 | `scripts/013_auditoria.sql` | Tabla `Auditoria`: quién creó, modificó o eliminó cada registro y cuándo | Sí |
+| 13 | `scripts/014_documento_soporte.sql` | Documento soporte con consecutivo anual (DS-AAAA-NNNN) para gastos sin factura del proveedor: columna `SoporteInterno` en `GastosObra` y tabla `ConsecutivosDocumentoSoporte` | Sí |
 
 El script [`scripts/opcional/datos_demostracion.sql`](scripts/opcional/datos_demostracion.sql) crea una obra realista
 ("Casa campestre Rionegro") con cotización con AIU e IVA, materiales con precio, gastos con factura, avances y pagos
@@ -52,6 +53,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i 010_gastos_pagos_obra.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i 011_parametros_tributarios_aiu.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i 012_verificacion_correo_documento.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i 013_auditoria.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i 014_documento_soporte.sql
 ```
 
 `-f 65001` hace que `sqlcmd` lea el archivo en UTF-8 y las tildes se guarden bien.
@@ -61,7 +63,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i 013_auditoria.sql
 ```sql
 USE CIVIX;
 SELECT
-  (SELECT COUNT(*) FROM sys.tables)            AS Tablas,             -- 15
+  (SELECT COUNT(*) FROM sys.tables)            AS Tablas,             -- 16
   (SELECT COUNT(*) FROM sys.foreign_keys)      AS LlavesForaneas,     -- 18
   (SELECT COUNT(*) FROM sys.check_constraints) AS RestriccionesCheck; -- 9
 ```

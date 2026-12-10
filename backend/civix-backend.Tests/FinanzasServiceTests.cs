@@ -246,5 +246,90 @@ namespace civix_backend.Tests
             Assert.Null(error);
             Assert.Equal("800197268-4", normalizado);
         }
+
+        // ---------- Documento soporte con consecutivo (T-03) ----------
+
+        private static GuardarGastoDto GastoSinFactura(decimal valorBase, string soporte = "")
+        {
+            var dto = Gasto(valorBase, soporte: soporte);
+            dto.SoporteInterno = true;
+            return dto;
+        }
+
+        private static string Ds(int consecutivo) => $"DS-{DateTime.Now.Year}-{consecutivo:D4}";
+
+        [Fact]
+        public async Task SinFactura_GeneraDocumentosSoporteConsecutivos()
+        {
+            var primero = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, GastoSinFactura(50_000m));
+            var segundo = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, GastoSinFactura(80_000m));
+
+            Assert.True(primero.Exito, primero.Mensaje);
+            Assert.True(segundo.Exito, segundo.Mensaje);
+            Assert.Equal(Ds(1), primero.Dato!.NumeroSoporte);
+            Assert.Equal(Ds(2), segundo.Dato!.NumeroSoporte);
+            Assert.True(primero.Dato.SoporteInterno);
+        }
+
+        [Fact]
+        public async Task SinFactura_IgnoraElNumeroQueEscribaElUsuario()
+        {
+            var resultado = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, GastoSinFactura(50_000m, "123"));
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+            Assert.Equal(Ds(1), resultado.Dato!.NumeroSoporte);
+        }
+
+        [Fact]
+        public async Task SinFactura_ElConsecutivoNoSeReutilizaAlEliminarUnGasto()
+        {
+            var primero = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, GastoSinFactura(50_000m));
+            var eliminado = await Servicio().EliminarGastoAsync(Ingeniero, _obraId, primero.Dato!.Id);
+            Assert.True(eliminado.Exito, eliminado.Mensaje);
+
+            var siguiente = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, GastoSinFactura(60_000m));
+
+            Assert.Equal(Ds(2), siguiente.Dato!.NumeroSoporte);
+        }
+
+        [Fact]
+        public async Task ConFactura_ElFormatoDelDocumentoSoporteEstaReservado()
+        {
+            var resultado = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, Gasto(50_000m, soporte: Ds(7)));
+
+            Assert.Equal(StatusCodes.Status400BadRequest, resultado.CodigoError);
+        }
+
+        [Fact]
+        public async Task ConFactura_ElNumeroDelSoporteSigueSiendoObligatorio()
+        {
+            var resultado = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, Gasto(50_000m, soporte: "  "));
+
+            Assert.Equal(StatusCodes.Status400BadRequest, resultado.CodigoError);
+        }
+
+        [Fact]
+        public async Task AlEditar_ElDocumentoSoporteNoCambia()
+        {
+            var creado = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, GastoSinFactura(50_000m));
+
+            var cambios = Gasto(70_000m, soporte: "FE-999");
+            var editado = await Servicio().ActualizarGastoAsync(Ingeniero, _obraId, creado.Dato!.Id, cambios);
+
+            Assert.True(editado.Exito, editado.Mensaje);
+            Assert.Equal(Ds(1), editado.Dato!.NumeroSoporte);
+            Assert.True(editado.Dato.SoporteInterno);
+            Assert.Equal(70_000m, editado.Dato.ValorTotal);
+        }
+
+        [Fact]
+        public async Task AlEditar_NoSePuedeConvertirUnaFacturaEnDocumentoSoporte()
+        {
+            var creado = await Servicio().RegistrarGastoAsync(Ingeniero, _obraId, Gasto(50_000m, soporte: "FE-200"));
+
+            var editado = await Servicio().ActualizarGastoAsync(Ingeniero, _obraId, creado.Dato!.Id, GastoSinFactura(50_000m));
+
+            Assert.Equal(StatusCodes.Status400BadRequest, editado.CodigoError);
+        }
     }
 }

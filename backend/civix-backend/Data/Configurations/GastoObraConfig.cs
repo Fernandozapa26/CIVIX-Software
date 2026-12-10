@@ -30,7 +30,15 @@ namespace civix_backend.Data.Configurations
                   .HasColumnType("datetime2")
                   .HasDefaultValueSql("SYSDATETIME()");
 
+            entity.Property(g => g.SoporteInterno).IsRequired();
+
             entity.HasIndex(g => g.ObraId).HasDatabaseName("IX_GastosObra_ObraId");
+
+            // Script 014: un documento soporte generado por CIVIX no se puede repetir.
+            entity.HasIndex(g => g.NumeroSoporte)
+                  .IsUnique()
+                  .HasFilter("[SoporteInterno] = 1")
+                  .HasDatabaseName("UX_GastosObra_SoporteInterno");
 
             entity.HasOne(g => g.Obra)
                   .WithMany()
@@ -80,6 +88,22 @@ namespace civix_backend.Data.Configurations
                   .HasForeignKey(p => p.RegistradoPorUsuarioId)
                   .OnDelete(DeleteBehavior.Restrict)
                   .HasConstraintName("FK_PagosObra_Usuarios");
+        }
+    }
+
+    /// <summary>Mapeo de dbo.ConsecutivosDocumentoSoporte (database/scripts/014_documento_soporte.sql).</summary>
+    public class ConsecutivoDocumentoSoporteConfig : IEntityTypeConfiguration<ConsecutivoDocumentoSoporte>
+    {
+        public void Configure(EntityTypeBuilder<ConsecutivoDocumentoSoporte> entity)
+        {
+            entity.ToTable("ConsecutivosDocumentoSoporte", "dbo");
+
+            entity.HasKey(c => c.Anio);
+            entity.Property(c => c.Anio).ValueGeneratedNever();
+
+            // Control de concurrencia: si dos personas registran a la vez, solo una gana el número
+            // y la otra lo vuelve a intentar con el siguiente (FinanzasService).
+            entity.Property(c => c.Ultimo).IsRequired().IsConcurrencyToken();
         }
     }
 }

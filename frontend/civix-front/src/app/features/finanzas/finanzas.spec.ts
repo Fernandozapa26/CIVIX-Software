@@ -31,4 +31,22 @@ describe('Finanzas', () => {
     expect(component.formGasto.controls.valorIva.value).toBe(19000);
     expect(component.totalFormularioGasto()).toBe(119000);
   });
+
+  it('sin factura del proveedor, bloquea el número del soporte y deja de exigirlo', () => {
+    component.abrirGasto();
+    const numero = component.formGasto.controls.numeroSoporte;
+    expect(numero.hasError('required')).toBe(true);
+
+    component.formGasto.controls.soporteInterno.setValue(true);
+    component.actualizarCampoSoporte();
+
+    expect(numero.disabled).toBe(true);
+    expect(numero.value).toBe('');
+
+    component.formGasto.controls.soporteInterno.setValue(false);
+    component.actualizarCampoSoporte();
+
+    expect(numero.enabled).toBe(true);
+    expect(numero.hasError('required')).toBe(true);
+  });
 });

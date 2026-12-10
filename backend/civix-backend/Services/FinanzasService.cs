@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using civix_backend.Data;
 using civix_backend.DTOs.Finanzas;
@@ -15,6 +16,8 @@ namespace civix_backend.Services
     /// - Una obra archivada se consulta pero no recibe gastos ni pagos.
     /// - Todo gasto necesita número de soporte (factura, cuenta de cobro o recibo) y no puede repetirse
     ///   el mismo soporte del mismo proveedor en la obra.
+    /// - Si el proveedor no entregó factura, CIVIX genera un documento soporte con consecutivo anual
+    ///   (DS-AAAA-NNNN) que no se repite, no se reutiliza y no se puede editar.
     /// - Un gasto que supera el presupuesto se guarda, pero se advierte (igual que los materiales).
     /// - Los pagos del cliente no pueden superar el valor del contrato.
     /// - Un gasto o pago solo lo edita o elimina quien lo registró o un Administrador.
@@ -23,6 +26,13 @@ namespace civix_backend.Services
     {
         /// <summary>Puntos de diferencia entre gasto y avance físico a partir de los cuales la obra está "En riesgo".</summary>
         public const decimal UmbralRiesgo = 10m;
+
+        /// <summary>Intentos para reservar un consecutivo cuando dos personas registran a la vez.</summary>
+        private const int IntentosConsecutivo = 3;
+
+        /// <summary>Formato reservado para los documentos soporte que genera CIVIX.</summary>
+        private static readonly Regex FormatoDocumentoSoporte =
+            new(@"^DS-\d{4}-\d+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private readonly CivixDbContext _context;
         private readonly AccesoObrasService _accesoObras;
@@ -178,10 +188,11 @@ namespace civix_backend.Services
             if (usuarioId is null)
                 return ResultadoOperacion<GastoObraDto>.Prohibido("No se pudo identificar al usuario.");
 
-            var (documento, errorDatos) = ValidarGasto(dto);
+            var (documento, errorDatos) = ValidarGasto(dto, dto.SoporteInterno);
             if (errorDatos is not null) return ResultadoOperacion<GastoObraDto>.Invalido(errorDatos);
 
-            if (await ExisteSoporteAsync(obraId, null, dto.NumeroSoporte, documento, dto.ProveedorNombre))
+            if (!dto.SoporteInterno &&
+                await ExisteSoporteAsync(obraId, null, dto.NumeroSoporte, documento, dto.ProveedorNombre))
                 return ResultadoOperacion<GastoObraDto>.Conflicto(
                     $"El soporte {dto.NumeroSoporte.Trim()} de este proveedor ya está registrado en la obra.");
 
@@ -189,12 +200,17 @@ namespace civix_backend.Services
             {
                 ObraId = obraId,
                 FechaRegistro = DateTime.Now,
-                RegistradoPorUsuarioId = usuarioId.Value
+                RegistradoPorUsuarioId = usuarioId.Value,
+                SoporteInterno = dto.SoporteInterno
             };
             CopiarGasto(dto, documento, gasto);
 
             _context.GastosObra.Add(gasto);
-            await _context.SaveChangesAsync();
+
+            if (gasto.SoporteInterno)
+                await GuardarConDocumentoSoporteAsync(gasto);
+            else
+                await _context.SaveChangesAsync();
 
             return ResultadoOperacion<GastoObraDto>.Ok(await ObtenerGastoConAdvertenciaAsync(gasto.Id, obraId));
         }
@@ -212,10 +228,18 @@ namespace civix_backend.Services
             if (!PuedeModificar(usuario, gasto.RegistradoPorUsuarioId))
                 return ResultadoOperacion<GastoObraDto>.Prohibido("Solo quien registró el gasto o un administrador puede modificarlo.");
 
-            var (documento, errorDatos) = ValidarGasto(dto);
+            // El documento soporte se decide al registrar el gasto: después no se genera ni se quita,
+            // para que los consecutivos no se reutilicen ni queden sin explicación.
+            if (!gasto.SoporteInterno && dto.SoporteInterno)
+                return ResultadoOperacion<GastoObraDto>.Invalido(
+                    "El documento soporte solo se genera al registrar el gasto. Si el proveedor no entregó factura, " +
+                    "elimina este gasto y regístralo de nuevo marcando \"El proveedor no entregó factura\".");
+
+            var (documento, errorDatos) = ValidarGasto(dto, gasto.SoporteInterno);
             if (errorDatos is not null) return ResultadoOperacion<GastoObraDto>.Invalido(errorDatos);
 
-            if (await ExisteSoporteAsync(obraId, id, dto.NumeroSoporte, documento, dto.ProveedorNombre))
+            if (!gasto.SoporteInterno &&
+                await ExisteSoporteAsync(obraId, id, dto.NumeroSoporte, documento, dto.ProveedorNombre))
                 return ResultadoOperacion<GastoObraDto>.Conflicto(
                     $"El soporte {dto.NumeroSoporte.Trim()} de este proveedor ya está registrado en la obra.");
 
@@ -358,7 +382,7 @@ namespace civix_backend.Services
 
         // ---------- Validaciones ----------
 
-        private static (string? Documento, string? Error) ValidarGasto(GuardarGastoDto dto)
+        private static (string? Documento, string? Error) ValidarGasto(GuardarGastoDto dto, bool soporteInterno)
         {
             if (!CategoriasGasto.Todas.Contains(dto.Categoria))
                 return (null, $"La categoría debe ser una de: {string.Join(", ", CategoriasGasto.Todas)}.");
@@ -378,8 +402,16 @@ namespace civix_backend.Services
             if (dto.ValorIva > dto.ValorBase)
                 return (null, "El IVA no puede ser mayor que el valor antes de IVA. Revisa la factura.");
 
-            if (string.IsNullOrWhiteSpace(dto.NumeroSoporte))
-                return (null, "Escribe el número de la factura, cuenta de cobro o recibo.");
+            if (!soporteInterno)
+            {
+                if (string.IsNullOrWhiteSpace(dto.NumeroSoporte))
+                    return (null, "Escribe el número de la factura, cuenta de cobro o recibo, " +
+                                  "o marca que el proveedor no entregó factura.");
+
+                if (FormatoDocumentoSoporte.IsMatch(dto.NumeroSoporte.Trim()))
+                    return (null, "El formato DS-AAAA-NNNN está reservado para los documentos soporte que genera CIVIX. " +
+                                  "Marca que el proveedor no entregó factura.");
+            }
 
             var (documento, errorDocumento) = DocumentoIdentidad.ValidarProveedor(dto.ProveedorDocumento);
             if (errorDocumento is not null)
@@ -466,12 +498,52 @@ namespace civix_backend.Services
             gasto.Concepto = dto.Concepto.Trim();
             gasto.ProveedorNombre = dto.ProveedorNombre.Trim();
             gasto.ProveedorDocumento = documento;
-            gasto.NumeroSoporte = dto.NumeroSoporte.Trim();
+            if (!gasto.SoporteInterno)
+                gasto.NumeroSoporte = dto.NumeroSoporte.Trim();
             gasto.FechaGasto = dto.FechaGasto!.Value.Date;
             gasto.ValorBase = Math.Round(dto.ValorBase, 2, MidpointRounding.AwayFromZero);
             gasto.ValorIva = Math.Round(dto.ValorIva, 2, MidpointRounding.AwayFromZero);
             gasto.ValorTotal = gasto.ValorBase + gasto.ValorIva;
             gasto.Observacion = string.IsNullOrWhiteSpace(dto.Observacion) ? null : dto.Observacion.Trim();
+        }
+
+        /// <summary>
+        /// Asigna al gasto el siguiente documento soporte del año (DS-AAAA-NNNN) y lo guarda junto con el
+        /// consecutivo, en una sola transacción: si el gasto no se guarda, el número no se consume.
+        /// Si otra persona tomó el mismo número al mismo tiempo, se reintenta con el siguiente.
+        /// </summary>
+        private async Task GuardarConDocumentoSoporteAsync(GastoObra gasto)
+        {
+            var anio = DateTime.Now.Year;
+
+            for (var intento = 1; ; intento++)
+            {
+                var consecutivo = await _context.ConsecutivosDocumentoSoporte
+                    .FirstOrDefaultAsync(c => c.Anio == anio);
+
+                if (consecutivo is null)
+                {
+                    consecutivo = new ConsecutivoDocumentoSoporte { Anio = anio, Ultimo = 1 };
+                    _context.ConsecutivosDocumentoSoporte.Add(consecutivo);
+                }
+                else
+                {
+                    consecutivo.Ultimo++;
+                }
+
+                gasto.NumeroSoporte = ConsecutivoDocumentoSoporte.Formatear(anio, consecutivo.Ultimo);
+
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return;
+                }
+                catch (DbUpdateException) when (intento < IntentosConsecutivo)
+                {
+                    // Otro registro ganó el número: se descarta la copia local del consecutivo y se lee de nuevo.
+                    _context.Entry(consecutivo).State = EntityState.Detached;
+                }
+            }
         }
 
         private static void CopiarPago(GuardarPagoDto dto, PagoObra pago)
@@ -511,6 +583,7 @@ namespace civix_backend.Services
                     ProveedorNombre = g.ProveedorNombre,
                     ProveedorDocumento = g.ProveedorDocumento,
                     NumeroSoporte = g.NumeroSoporte,
+                    SoporteInterno = g.SoporteInterno,
                     FechaGasto = g.FechaGasto,
                     ValorBase = g.ValorBase,
                     ValorIva = g.ValorIva,

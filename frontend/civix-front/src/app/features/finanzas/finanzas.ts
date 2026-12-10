@@ -107,6 +107,7 @@ export class Finanzas {
     proveedorNombre: ['', [Validators.required, Validators.maxLength(150)]],
     proveedorDocumento: ['', Validators.maxLength(25)],
     numeroSoporte: ['', [Validators.required, Validators.maxLength(50)]],
+    soporteInterno: [false],
     fechaGasto: [fechaHoy(), Validators.required],
     valorBase: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
     valorIva: this.fb.control<number | null>(0, [Validators.required, Validators.min(0)]),
@@ -205,11 +206,37 @@ export class Finanzas {
       proveedorNombre: gasto?.proveedorNombre ?? '',
       proveedorDocumento: gasto?.proveedorDocumento ?? '',
       numeroSoporte: gasto?.numeroSoporte ?? '',
+      soporteInterno: gasto?.soporteInterno ?? false,
       fechaGasto: gasto ? gasto.fechaGasto.slice(0, 10) : fechaHoy(),
       valorBase: gasto?.valorBase ?? null,
       valorIva: gasto?.valorIva ?? 0,
       observacion: gasto?.observacion ?? '',
     });
+
+    // El documento soporte se decide al registrar: al editar, la casilla queda fija.
+    const casilla = this.formGasto.controls.soporteInterno;
+    if (gasto) {
+      casilla.disable();
+    } else {
+      casilla.enable();
+    }
+    this.actualizarCampoSoporte();
+  }
+
+  /**
+   * Si el proveedor no entregó factura, el número lo genera CIVIX (DS-AAAA-NNNN):
+   * el campo se bloquea y deja de ser obligatorio.
+   */
+  actualizarCampoSoporte(): void {
+    const numero = this.formGasto.controls.numeroSoporte;
+    if (this.formGasto.controls.soporteInterno.value) {
+      if (!this.gastoEditado()) {
+        numero.setValue('');
+      }
+      numero.disable();
+    } else {
+      numero.enable();
+    }
   }
 
   abrirPago(pago: PagoObra | null = null): void {
@@ -282,7 +309,8 @@ export class Finanzas {
       concepto: v.concepto.trim(),
       proveedorNombre: v.proveedorNombre.trim(),
       proveedorDocumento: v.proveedorDocumento.trim() || null,
-      numeroSoporte: v.numeroSoporte.trim(),
+      numeroSoporte: v.soporteInterno ? '' : v.numeroSoporte.trim(),
+      soporteInterno: v.soporteInterno,
       fechaGasto: v.fechaGasto,
       valorBase: Number(v.valorBase),
       valorIva: Number(v.valorIva ?? 0),
