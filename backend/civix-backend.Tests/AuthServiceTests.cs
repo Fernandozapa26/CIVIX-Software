@@ -71,7 +71,9 @@ namespace civix_backend.Tests
                 Nombre = "Nuevo Cliente",
                 Correo = "nuevo@civix.test",
                 Password = "OtraClave456!",
-                RolId = RolesSistema.AdministradorId
+                RolId = RolesSistema.AdministradorId,
+                TipoDocumento = DocumentoIdentidad.Cedula,
+                NumeroDocumento = "1020304050"
             }, solicitadoPorAdministrador: false);
 
             Assert.NotNull(resultado.Datos);
@@ -85,7 +87,9 @@ namespace civix_backend.Tests
             {
                 Nombre = "Nuevo Cliente",
                 Correo = "nuevo@civix.test",
-                Password = "OtraClave456!"
+                Password = "OtraClave456!",
+                TipoDocumento = DocumentoIdentidad.Cedula,
+                NumeroDocumento = "1020304050"
             }, solicitadoPorAdministrador: false);
 
             using var ctx = _bd.NuevoContexto();
@@ -109,6 +113,81 @@ namespace civix_backend.Tests
 
             Assert.True(resultado.EsConflicto);
             Assert.Null(resultado.Datos);
+        }
+
+        [Fact]
+        public async Task RegistroPublico_SinDocumento_SeRechaza()
+        {
+            var resultado = await Servicio().RegistrarAsync(new RegisterDto
+            {
+                Nombre = "Sin Documento",
+                Correo = "sindocumento@civix.test",
+                Password = "OtraClave456!"
+            }, solicitadoPorAdministrador: false);
+
+            Assert.Null(resultado.Datos);
+            Assert.False(resultado.EsConflicto);
+            Assert.Contains("documento", resultado.Error!, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public async Task RegistroPublico_ConDocumentoYaRegistrado_EsConflicto()
+        {
+            var primero = await Servicio().RegistrarAsync(new RegisterDto
+            {
+                Nombre = "Primera Persona",
+                Correo = "primera@civix.test",
+                Password = "OtraClave456!",
+                TipoDocumento = DocumentoIdentidad.Cedula,
+                NumeroDocumento = "1020304050"
+            }, solicitadoPorAdministrador: false);
+            Assert.NotNull(primero.Datos);
+
+            var repetido = await Servicio().RegistrarAsync(new RegisterDto
+            {
+                Nombre = "Segunda Persona",
+                Correo = "segunda@civix.test",
+                Password = "OtraClave456!",
+                TipoDocumento = DocumentoIdentidad.Cedula,
+                NumeroDocumento = "1.020.304.050"
+            }, solicitadoPorAdministrador: false);
+
+            Assert.True(repetido.EsConflicto);
+            Assert.Null(repetido.Datos);
+        }
+
+        [Fact]
+        public async Task RegistroPublico_GuardaElNitConSuDigitoDeVerificacion()
+        {
+            var resultado = await Servicio().RegistrarAsync(new RegisterDto
+            {
+                Nombre = "Constructora Ejemplo",
+                Correo = "constructora@civix.test",
+                Password = "OtraClave456!",
+                TipoDocumento = "nit",
+                NumeroDocumento = "900123456"
+            }, solicitadoPorAdministrador: false);
+
+            Assert.NotNull(resultado.Datos);
+
+            using var ctx = _bd.NuevoContexto();
+            var usuario = await ctx.Usuarios.SingleAsync(u => u.Correo == "constructora@civix.test");
+            Assert.Equal(DocumentoIdentidad.Nit, usuario.TipoDocumento);
+            Assert.Equal("900123456-8", usuario.NumeroDocumento);
+        }
+
+        [Fact]
+        public async Task RegistroPorAdministrador_SinDocumento_EsValido()
+        {
+            var resultado = await Servicio().RegistrarAsync(new RegisterDto
+            {
+                Nombre = "Ingeniero Nuevo",
+                Correo = "ingeniero.nuevo@civix.test",
+                Password = "OtraClave456!",
+                RolId = RolesSistema.IngenieroId
+            }, solicitadoPorAdministrador: true);
+
+            Assert.NotNull(resultado.Datos);
         }
     }
 }

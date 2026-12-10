@@ -66,6 +66,11 @@ export class Cotizaciones {
     this.route.queryParamMap.pipe(map((p) => p.get('guardada'))),
   );
 
+  /** ?buscar=COT-… (desde el detalle de una obra): muestra directamente esa cotización. */
+  private readonly buscarInicial = toSignal(
+    this.route.queryParamMap.pipe(map((p) => p.get('buscar'))),
+  );
+
   readonly cotizacionesFiltradas = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
     if (!texto) {
@@ -89,6 +94,11 @@ export class Cotizaciones {
     const numero = this.guardada();
     if (numero) {
       this.mensajeExito.set(`Se guardó la cotización ${numero}.`);
+    }
+
+    const buscar = this.buscarInicial();
+    if (buscar) {
+      this.busqueda.set(buscar);
     }
 
     this.cargar();

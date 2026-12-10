@@ -43,7 +43,9 @@ namespace civix_backend.Tests
             {
                 Nombre = "Cliente Nuevo",
                 Correo = correo,
-                Password = "Clave123!"
+                Password = "Clave123!",
+                TipoDocumento = DocumentoIdentidad.Cedula,
+                NumeroDocumento = "1020304050"
             }, solicitadoPorAdministrador: false);
             Assert.NotNull(registro.Datos);
 

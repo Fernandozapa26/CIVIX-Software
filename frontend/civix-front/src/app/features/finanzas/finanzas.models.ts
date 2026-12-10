@@ -24,6 +24,8 @@ export interface GastoObra {
   proveedorNombre: string;
   proveedorDocumento: string | null;
   numeroSoporte: string;
+  /** El número lo generó CIVIX (documento soporte DS-AAAA-NNNN): no se puede editar. */
+  soporteInterno: boolean;
   fechaGasto: string;
   valorBase: number;
   valorIva: number;
@@ -94,6 +96,8 @@ export interface GuardarGastoPayload {
   proveedorNombre: string;
   proveedorDocumento: string | null;
   numeroSoporte: string;
+  /** El proveedor no entregó factura: CIVIX genera el documento soporte (solo al registrar). */
+  soporteInterno: boolean;
   fechaGasto: string;
   valorBase: number;
   valorIva: number;

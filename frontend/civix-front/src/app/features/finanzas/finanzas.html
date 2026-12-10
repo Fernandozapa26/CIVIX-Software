@@ -303,11 +303,34 @@
                 class="form-control"
                 formControlName="numeroSoporte"
                 maxlength="50"
-                placeholder="FE-1234"
+                [placeholder]="formGasto.controls.soporteInterno.value ? 'Lo genera CIVIX' : 'FE-1234'"
                 aria-required="true"
+                aria-describedby="g-soporte-interno-ayuda"
                 [class.is-invalid]="invalido(formGasto.controls.numeroSoporte)"
               />
               <div class="invalid-feedback">Todo gasto necesita su soporte.</div>
+              <div class="form-check mt-2">
+                <input
+                  id="g-soporte-interno"
+                  type="checkbox"
+                  class="form-check-input"
+                  formControlName="soporteInterno"
+                />
+                <label for="g-soporte-interno" class="form-check-label small">
+                  El proveedor no entregó factura
+                </label>
+              </div>
+              <div id="g-soporte-interno-ayuda" class="form-text">
+                @if (formGasto.controls.soporteInterno.value) {
+                  @if (gastoEditado()) {
+                    Documento soporte generado por CIVIX: no se puede cambiar.
+                  } @else {
+                    CIVIX generará el documento soporte con el siguiente consecutivo (DS-AAAA-NNNN).
+                  }
+                } @else {
+                  Copia el número que trae la factura, cuenta de cobro o recibo.
+                }
+              </div>
             </div>
 
             <div class="col-md-3">
@@ -585,6 +608,9 @@
                     </td>
                     <td class="text-nowrap">
                       {{ g.numeroSoporte }}
+                      @if (g.soporteInterno) {
+                        <span class="d-block small text-secondary">Documento soporte</span>
+                      }
                       @if (g.tieneArchivoSoporte) {
                         <button
                           type="button"

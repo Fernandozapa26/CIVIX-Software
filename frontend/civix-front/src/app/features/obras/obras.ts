@@ -16,6 +16,8 @@ import { claseEstadoObra, obraDetenida } from '../../core/utils/estados';
 import { AnilloProgreso } from '../../shared/graficas/anillo-progreso';
 import { ImagenProtegidaPipe } from '../../core/pipes/imagen-protegida.pipe';
 import { obtenerMensajeError } from '../../core/utils/http-error';
+import { MaterialesService } from '../materiales/materiales.service';
+import { ResumenFinancieroObra } from '../materiales/materiales.models';
 import { ObrasService } from './obras.service';
 import { Obra, ObraPayload, UsuarioOpcion } from './obra.model';
 
@@ -46,6 +48,7 @@ export class Obras implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly materialesService = inject(MaterialesService);
 
   /** El Cliente solo consulta: no ve los botones de crear, editar ni eliminar. */
   protected readonly puedeGestionar = computed(() => !this.auth.esSoloLectura());
@@ -74,6 +77,13 @@ export class Obras implements OnInit {
 
   /** Obra abierta en la ventana de detalle y obra pendiente de confirmar su eliminación. */
   protected readonly obraDetalle = signal<Obra | null>(null);
+  /**
+   * Control de presupuesto de la obra abierta en el detalle (ADR-0004): presupuesto, costo
+   * ejecutado en materiales y saldo. Solo Administrador e Ingeniero; el Cliente no lo ve.
+   */
+  protected readonly resumenFinanciero = signal<ResumenFinancieroObra | null>(null);
+  protected readonly cargandoResumen = signal(false);
+  protected readonly errorResumen = signal<string | null>(null);
   protected readonly obraAEliminar = signal<Obra | null>(null);
   /** Obra pendiente de confirmar que se archive. */
   protected readonly obraAArchivar = signal<Obra | null>(null);
@@ -222,6 +232,35 @@ export class Obras implements OnInit {
 
   protected verDetalle(obra: Obra): void {
     this.obraDetalle.set(obra);
+    this.resumenFinanciero.set(null);
+    this.errorResumen.set(null);
+    if (this.puedeGestionar() && !obra.archivada) {
+      this.cargarResumenFinanciero(obra.id);
+    }
+  }
+
+  /** Saldo del presupuesto: se calcula en la API con el costo de los materiales registrados. */
+  private cargarResumenFinanciero(obraId: number): void {
+    this.cargandoResumen.set(true);
+    this.materialesService.obtenerResumenFinanciero(obraId).subscribe({
+      next: (resumen) => {
+        // Si el usuario ya abrió otra obra, se descarta la respuesta anterior.
+        if (this.obraDetalle()?.id !== obraId) return;
+        this.resumenFinanciero.set(resumen);
+        this.cargandoResumen.set(false);
+      },
+      error: (err: unknown) => {
+        if (this.obraDetalle()?.id !== obraId) return;
+        this.errorResumen.set(obtenerMensajeError(err, 'No se pudo calcular el saldo del presupuesto.'));
+        this.cargandoResumen.set(false);
+      },
+    });
+  }
+
+  /** Lleva a Cotizaciones mostrando solo la cotización aprobada que dio origen a la obra. */
+  protected verCotizacion(numero: string): void {
+    this.obraDetalle.set(null);
+    this.router.navigate(['/app/cotizaciones'], { queryParams: { buscar: numero } });
   }
 
   /** Desde la ventana de detalle se puede pasar directamente a editar. */

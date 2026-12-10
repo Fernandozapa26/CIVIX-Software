@@ -25,6 +25,10 @@ namespace civix_backend.Services
         public const string ClaimNombre = "name";
 
         private const string MensajeCorreoDuplicado = "Ya existe una cuenta registrada con ese correo.";
+        private const string MensajeDocumentoObligatorio =
+            "El tipo y el número de documento son obligatorios para crear la cuenta.";
+        private const string MensajeDocumentoDuplicado = "Ya existe una cuenta registrada con ese documento.";
+        private const string IndiceDocumentoUnico = "UX_Usuarios_Documento";
 
         // Usuario ficticio usado solo para calcular un hash cuando el correo no existe,
         // así la respuesta tarda lo mismo y no revela qué correos están registrados.
@@ -111,10 +115,28 @@ namespace civix_backend.Services
                 return ResultadoRegistro.Conflicto(MensajeCorreoDuplicado);
             }
 
-            var (documento, errorDocumento) = DatosTributarios.Validar(dto.TipoDocumento, dto.NumeroDocumento);
+            var tipoDocumento = string.IsNullOrWhiteSpace(dto.TipoDocumento)
+                ? null
+                : dto.TipoDocumento.Trim().ToUpperInvariant();
+
+            // En el registro público el documento es obligatorio: se usa en las cotizaciones y
+            // contratos del cliente. Las cuentas que crea un Administrador pueden quedar sin él.
+            if (!solicitadoPorAdministrador &&
+                (tipoDocumento is null || string.IsNullOrWhiteSpace(dto.NumeroDocumento)))
+            {
+                return ResultadoRegistro.Invalido(MensajeDocumentoObligatorio);
+            }
+
+            var (documento, errorDocumento) = DatosTributarios.Validar(tipoDocumento, dto.NumeroDocumento);
             if (errorDocumento is not null)
             {
                 return ResultadoRegistro.Invalido(errorDocumento);
+            }
+
+            if (documento is not null &&
+                await _context.Usuarios.AnyAsync(u => u.TipoDocumento == tipoDocumento && u.NumeroDocumento == documento))
+            {
+                return ResultadoRegistro.Conflicto(MensajeDocumentoDuplicado);
             }
 
             var rolId = solicitadoPorAdministrador && dto.RolId.HasValue
@@ -137,7 +159,7 @@ namespace civix_backend.Services
                 // El registro público debe confirmar el correo con un código; la cuenta que crea
                 // un Administrador queda verificada (él responde por el correo que escribió).
                 CorreoVerificado = solicitadoPorAdministrador,
-                TipoDocumento = documento is null ? null : dto.TipoDocumento,
+                TipoDocumento = documento is null ? null : tipoDocumento,
                 NumeroDocumento = documento,
                 Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim()
             };
@@ -151,10 +173,13 @@ namespace civix_backend.Services
             {
                 await _context.SaveChangesAsync();
             }
-            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql)
             {
-                // Dos registros simultáneos con el mismo correo: el índice UNIQUE de la base lo detiene.
-                return ResultadoRegistro.Conflicto(MensajeCorreoDuplicado);
+                // Dos registros simultáneos con el mismo correo o documento: los índices UNIQUE de la base lo detienen.
+                return ResultadoRegistro.Conflicto(
+                    sql.Message.Contains(IndiceDocumentoUnico, StringComparison.OrdinalIgnoreCase)
+                        ? MensajeDocumentoDuplicado
+                        : MensajeCorreoDuplicado);
             }
 
             return ResultadoRegistro.Exito(GenerarRespuesta(usuario));

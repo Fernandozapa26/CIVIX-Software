@@ -71,8 +71,10 @@ Crear `backend/civix-backend/appsettings.Development.json` (Git lo ignora):
 - `Jwt:Key`: si falta, en desarrollo la API usa una clave temporal y los usuarios deben volver a iniciar
   sesión cada vez que se reinicia. Para generar una:
   `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])`
-- `Smtp`: opcional. Sin `Host`, el enlace de recuperación de contraseña se muestra en la consola de la API.
-  Con Gmail, `Password` debe ser una **contraseña de aplicación**.
+- `Smtp`: opcional en desarrollo. Sin `Host`, el enlace de recuperación de contraseña y el código de verificación
+  del registro se muestran en la consola de la API. Con Gmail, `Password` debe ser una **contraseña de aplicación**.
+  En el servidor (Azure) es **obligatorio**: sin él nadie puede verificar su correo al registrarse. Ver
+  [Envío del correo (SMTP)](MODULO-AUTENTICACION.md#envío-del-correo-smtp).
 
 La lista completa de variables está en [`.env.example`](../../.env.example).
 

@@ -41,6 +41,9 @@ namespace civix_backend.Data
 
         public DbSet<PagoObra> PagosObra { get; set; } = null!;
 
+        // --- Documento soporte con consecutivo (script 014) ---
+        public DbSet<ConsecutivoDocumentoSoporte> ConsecutivosDocumentoSoporte { get; set; } = null!;
+
         // --- Parámetros tributarios para cotizar (script 011) ---
         public DbSet<ParametrosTributarios> ParametrosTributarios { get; set; } = null!;
 

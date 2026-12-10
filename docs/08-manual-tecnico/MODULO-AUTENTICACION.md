@@ -366,6 +366,29 @@ Los tres endpoints usan la política de límite de intentos `recuperacion-passwo
 
 - `RecuperacionPassword:UrlFrontend` define a qué dirección apunta el enlace del correo. Por defecto es `http://localhost:4200`; al desplegar se cambia por la URL real.
 
+El mismo servidor SMTP envía el **código de verificación de 6 dígitos** del registro público
+(`Services/VerificacionCorreoService.cs`). Sin `Smtp:Host`, en desarrollo el código aparece en la consola de la API
+(`[CIVIX] SMTP no configurado. Código de verificación para…`); **fuera de desarrollo no se muestra en ningún lado**,
+así que en el servidor nadie podría terminar su registro.
+
+#### Configuración en Azure App Service (producción)
+La contraseña de aplicación **nunca** se escribe en `appsettings.json` ni se sube al repositorio. En el portal de Azure,
+en el App Service `civix-api` → **Configuración → Variables de entorno → Configuración de la aplicación**, agregar
+(el doble guion bajo `__` equivale a los dos puntos `:` de la configuración):
+
+| Nombre | Valor |
+|---|---|
+| `Smtp__Host` | `smtp.gmail.com` |
+| `Smtp__Puerto` | `587` |
+| `Smtp__UsarSsl` | `true` |
+| `Smtp__Usuario` | cuenta de Gmail del proyecto |
+| `Smtp__Password` | contraseña de aplicación de 16 letras |
+| `Smtp__Remitente` | la misma cuenta de Gmail |
+| `RecuperacionPassword__UrlFrontend` | URL pública del frontend (Vercel) |
+
+Después de guardar, reiniciar el App Service. Para comprobarlo, registrarse con un correo real en la versión publicada:
+el código debe llegar a la bandeja de entrada (revisar también la carpeta de spam).
+
 ### Archivos
 - **Backend:**
   - `Configuration/SmtpOptions.cs` y `Configuration/RecuperacionPasswordOptions.cs`

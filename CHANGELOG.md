@@ -20,12 +20,19 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 - Auditoría automática de creaciones, modificaciones y eliminaciones con usuario, fecha e IP. Script `013_auditoria.sql`.
 - Datos de demostración realistas: `database/scripts/opcional/datos_demostracion.sql`.
 - ADR-0005 (control financiero y tributario) y ADR-0006 (verificación del correo y auditoría).
+- Documento soporte para gastos sin factura: en Finanzas, la casilla "El proveedor no entregó factura" hace que la API
+  genere el número con un consecutivo anual (`DS-AAAA-NNNN`) que no se repite, no se reutiliza aunque se elimine el gasto
+  y no se puede editar. El formato `DS-` queda reservado. Script `014_documento_soporte.sql`.
+- Registro público: campos de tipo y número de documento (CC, NIT, CE o pasaporte).
+- Manual técnico: configuración del correo SMTP en Azure App Service con variables de entorno.
 
 ### Changed
 - Al aprobar una cotización, el presupuesto de la obra es el de costos (costo directo + administración + imprevistos);
   el total con IVA queda como valor del contrato.
 - El saldo del módulo de Materiales también descuenta los demás gastos de la obra.
 - Una obra archivada con gastos o pagos no se puede eliminar definitivamente.
+- El registro público exige tipo y número de documento (el NIT se valida con su dígito de verificación) y rechaza un
+  documento que ya pertenece a otra cuenta. Las cuentas que crea un Administrador pueden quedar sin documento.
 
 ### Removed
 - Controlador de ejemplo `WeatherForecast` de la plantilla de .NET.

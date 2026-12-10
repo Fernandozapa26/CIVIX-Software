@@ -104,7 +104,8 @@ namespace civix_backend.Data
 
             foreach (var entrada in contexto.ChangeTracker.Entries())
             {
-                if (entrada.Entity is RegistroAuditoria)
+                // El consecutivo del documento soporte no se audita: el gasto creado ya registra su número.
+                if (entrada.Entity is RegistroAuditoria or ConsecutivoDocumentoSoporte)
                     continue;
 
                 switch (entrada.State)
