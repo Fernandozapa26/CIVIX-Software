@@ -9,7 +9,127 @@
     </div>
   </header>
 
-  @if (cargando()) {
+  <div class="pestanas mb-4" role="tablist" aria-label="Secciones de configuración">
+    <button type="button" role="tab" class="pestana" [class.active]="pestana() === 'parametros'"
+      [attr.aria-selected]="pestana() === 'parametros'" (click)="cambiarPestana('parametros')">
+      <i class="bi bi-percent me-1" aria-hidden="true"></i>Parámetros tributarios
+    </button>
+    <button type="button" role="tab" class="pestana" [class.active]="pestana() === 'auditoria'"
+      [attr.aria-selected]="pestana() === 'auditoria'" (click)="cambiarPestana('auditoria')">
+      <i class="bi bi-journal-check me-1" aria-hidden="true"></i>Auditoría
+    </button>
+  </div>
+
+  @if (pestana() === 'auditoria') {
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-1 fw-semibold">
+          <i class="bi bi-journal-check me-2" aria-hidden="true"></i>Auditoría de cambios
+        </h2>
+        <p class="small text-secondary mb-0">
+          Quién creó, modificó o eliminó cada registro y cuándo. Se escribe automáticamente y no se puede editar.
+        </p>
+      </div>
+
+      <form class="card-body border-bottom" [formGroup]="filtros" (ngSubmit)="cargarAuditoria(1)">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label for="aud-entidad" class="form-label small fw-semibold">Tipo de registro</label>
+            <select id="aud-entidad" class="form-select form-select-sm" formControlName="entidad">
+              <option value="">Todos</option>
+              @for (e of auditoria()?.entidades ?? []; track e) {
+                <option [value]="e">{{ nombreEntidad(e) }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="aud-accion" class="form-label small fw-semibold">Acción</label>
+            <select id="aud-accion" class="form-select form-select-sm" formControlName="accion">
+              <option value="">Todas</option>
+              <option value="Crear">Crear</option>
+              <option value="Modificar">Modificar</option>
+              <option value="Eliminar">Eliminar</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="aud-texto" class="form-label small fw-semibold">Usuario o texto</label>
+            <input id="aud-texto" type="search" class="form-control form-control-sm" formControlName="texto" />
+          </div>
+          <div class="col-md-2">
+            <label for="aud-desde" class="form-label small fw-semibold">Desde</label>
+            <input id="aud-desde" type="date" class="form-control form-control-sm" formControlName="desde" />
+          </div>
+          <div class="col-md-2">
+            <label for="aud-hasta" class="form-label small fw-semibold">Hasta</label>
+            <input id="aud-hasta" type="date" class="form-control form-control-sm" formControlName="hasta" />
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="limpiarFiltros()">Limpiar</button>
+            <button type="submit" class="btn btn-sm btn-warning fw-semibold">
+              <i class="bi bi-funnel me-1" aria-hidden="true"></i>Filtrar
+            </button>
+          </div>
+        </div>
+      </form>
+
+      @if (errorAuditoria()) {
+        <div class="alert alert-danger m-3" role="alert">{{ errorAuditoria() }}</div>
+      }
+
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <caption class="visually-hidden">Registros de auditoría</caption>
+          <thead class="table-light">
+            <tr>
+              <th scope="col" class="ps-3">Fecha</th>
+              <th scope="col">Usuario</th>
+              <th scope="col">Acción</th>
+              <th scope="col">Registro</th>
+              <th scope="col">Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (cargandoAuditoria()) {
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4" role="status">Cargando…</td>
+              </tr>
+            } @else {
+              @for (r of auditoria()?.registros ?? []; track r.id) {
+                <tr>
+                  <td class="ps-3 text-nowrap small">{{ formatearFecha(r.fecha) }}</td>
+                  <td class="small">
+                    {{ r.usuarioNombre ?? 'Sistema / público' }}
+                    @if (r.direccionIp) {
+                      <span class="d-block text-secondary">{{ r.direccionIp }}</span>
+                    }
+                  </td>
+                  <td><span [class]="claseAccion(r.accion)">{{ r.accion }}</span></td>
+                  <td class="small text-nowrap">{{ nombreEntidad(r.entidad) }} #{{ r.entidadId }}</td>
+                  <td class="small detalle">{{ r.detalle }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center text-secondary py-4">No hay registros con esos filtros.</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (auditoria(); as a) {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
+          <span class="text-secondary">{{ a.total }} registro(s) · página {{ a.pagina }} de {{ totalPaginas() }}</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="a.pagina <= 1"
+              (click)="cargarAuditoria(a.pagina - 1)">Anterior</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="a.pagina >= totalPaginas()"
+              (click)="cargarAuditoria(a.pagina + 1)">Siguiente</button>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (cargando()) {
     <div class="d-flex align-items-center gap-2 text-muted py-5" role="status">
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
       Cargando parámetros…

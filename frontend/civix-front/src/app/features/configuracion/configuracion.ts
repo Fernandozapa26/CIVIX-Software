@@ -1,10 +1,52 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { environment } from '../../../environments/environment';
 import { obtenerMensajeError } from '../../core/utils/http-error';
 import { ParametrosTributarios } from '../cotizaciones/cotizaciones.models';
 import { CotizacionesService, formatearPesos } from '../cotizaciones/cotizaciones.service';
 import { formatearFecha } from '../materiales/materiales.service';
+
+type Pestana = 'parametros' | 'auditoria';
+
+/** Registro de GET /api/auditoria. */
+export interface RegistroAuditoria {
+  id: number;
+  fecha: string;
+  usuarioId: number | null;
+  usuarioNombre: string | null;
+  accion: 'Crear' | 'Modificar' | 'Eliminar';
+  entidad: string;
+  entidadId: string | null;
+  detalle: string | null;
+  direccionIp: string | null;
+}
+
+interface PaginaAuditoria {
+  registros: RegistroAuditoria[];
+  pagina: number;
+  tamanoPagina: number;
+  total: number;
+  entidades: string[];
+}
+
+/** Nombres legibles de las tablas que aparecen en la auditoría. */
+const NOMBRES_ENTIDAD: Record<string, string> = {
+  Obra: 'Obra',
+  ObraUsuario: 'Asignación de obra',
+  Avance: 'Avance',
+  Cotizacion: 'Cotización',
+  CotizacionDetalle: 'Ítem de cotización',
+  Material: 'Material (catálogo)',
+  ObraMaterial: 'Material de obra',
+  RetiroMaterial: 'Retiro de material',
+  GastoObra: 'Gasto de obra',
+  PagoObra: 'Pago del cliente',
+  Usuario: 'Usuario',
+  UsuarioRol: 'Rol de usuario',
+  ParametrosTributarios: 'Parámetros tributarios',
+};
 
 /**
  * Configuración (solo Administrador): parámetros tributarios con los que se cotiza.
@@ -22,6 +64,21 @@ import { formatearFecha } from '../materiales/materiales.service';
 export class Configuracion {
   private readonly cotizacionesService = inject(CotizacionesService);
   private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+
+  readonly pestana = signal<Pestana>('parametros');
+
+  // Auditoría
+  readonly auditoria = signal<PaginaAuditoria | null>(null);
+  readonly cargandoAuditoria = signal(false);
+  readonly errorAuditoria = signal<string | null>(null);
+  readonly filtros = this.fb.nonNullable.group({
+    entidad: [''],
+    accion: [''],
+    texto: [''],
+    desde: [''],
+    hasta: [''],
+  });
 
   readonly cargando = signal(true);
   readonly guardando = signal(false);
@@ -108,6 +165,64 @@ export class Configuracion {
           this.error.set(obtenerMensajeError(error, 'No se pudieron guardar los parámetros.'));
         },
       });
+  }
+
+  // ---------- Auditoría ----------
+
+  cambiarPestana(pestana: Pestana): void {
+    this.pestana.set(pestana);
+    if (pestana === 'auditoria' && !this.auditoria()) {
+      this.cargarAuditoria(1);
+    }
+  }
+
+  cargarAuditoria(pagina: number): void {
+    const f = this.filtros.getRawValue();
+    let params = new HttpParams().set('pagina', pagina).set('tamano', 50);
+    for (const [clave, valor] of Object.entries(f)) {
+      if (valor.trim()) {
+        params = params.set(clave, valor.trim());
+      }
+    }
+
+    this.cargandoAuditoria.set(true);
+    this.errorAuditoria.set(null);
+
+    this.http.get<PaginaAuditoria>(`${environment.apiUrl}/auditoria`, { params }).subscribe({
+      next: (datos) => {
+        this.auditoria.set(datos);
+        this.cargandoAuditoria.set(false);
+      },
+      error: (error: unknown) => {
+        this.errorAuditoria.set(obtenerMensajeError(error, 'No se pudo cargar la auditoría.'));
+        this.cargandoAuditoria.set(false);
+      },
+    });
+  }
+
+  limpiarFiltros(): void {
+    this.filtros.reset();
+    this.cargarAuditoria(1);
+  }
+
+  totalPaginas(): number {
+    const datos = this.auditoria();
+    return datos ? Math.max(1, Math.ceil(datos.total / datos.tamanoPagina)) : 1;
+  }
+
+  nombreEntidad(entidad: string): string {
+    return NOMBRES_ENTIDAD[entidad] ?? entidad;
+  }
+
+  claseAccion(accion: string): string {
+    switch (accion) {
+      case 'Crear':
+        return 'cx-chip cx-chip--success';
+      case 'Eliminar':
+        return 'cx-chip cx-chip--danger';
+      default:
+        return 'cx-chip cx-chip--info';
+    }
   }
 
   /** Base mínima de retención en pesos con los valores que hay en el formulario. */

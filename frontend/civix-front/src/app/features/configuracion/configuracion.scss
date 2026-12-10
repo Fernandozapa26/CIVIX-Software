@@ -1,0 +1,36 @@
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--cx-borde);
+}
+
+.pestana {
+  margin-bottom: -1px;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--cx-texto-tenue);
+  font-weight: 600;
+
+  &:hover {
+    color: var(--cx-petroleo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cx-pizarra);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    color: var(--cx-petroleo);
+    border-bottom-color: var(--cx-amarillo);
+  }
+}
+
+.detalle {
+  max-width: 520px;
+  color: var(--cx-texto);
+  word-break: break-word;
+}

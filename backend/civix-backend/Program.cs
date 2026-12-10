@@ -19,11 +19,16 @@ builder.Logging.AddSimpleConsole(opciones =>
     opciones.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
 });
 
+// Auditoría automática de los cambios (quién, qué y cuándo): ver Data/AuditoriaInterceptor.cs.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuditoriaInterceptor>();
+
 // Configuración de la conexión a SQL Server
-builder.Services.AddDbContext<CivixDbContext>(options =>
+builder.Services.AddDbContext<CivixDbContext>((servicios, options) =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("CivixConnection")
     )
+    .AddInterceptors(servicios.GetRequiredService<AuditoriaInterceptor>())
 );
 
 // Registro del servicio de materiales

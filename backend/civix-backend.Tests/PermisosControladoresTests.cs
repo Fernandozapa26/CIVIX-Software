@@ -46,6 +46,20 @@ namespace civix_backend.Tests
         }
 
         [Fact]
+        public void LaAuditoriaEsSoloParaElAdministrador()
+        {
+            Assert.Equal(RolesSistema.Administrador, RolesDe(typeof(AuditoriaController)));
+        }
+
+        [Fact]
+        public void SoloElAdministradorCambiaLosParametrosTributarios()
+        {
+            Assert.Equal(RolesSistema.Gestion, RolesDe(typeof(ParametrosTributariosController)));
+            Assert.Equal(RolesSistema.Administrador,
+                RolesDe(typeof(ParametrosTributariosController).GetMethod(nameof(ParametrosTributariosController.Actualizar))!));
+        }
+
+        [Fact]
         public void UsuariosEsSoloParaElAdministrador()
         {
             Assert.Equal(RolesSistema.Administrador, RolesDe(typeof(UsuariosController)));

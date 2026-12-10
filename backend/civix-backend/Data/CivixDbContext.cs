@@ -44,6 +44,9 @@ namespace civix_backend.Data
         // --- Parámetros tributarios para cotizar (script 011) ---
         public DbSet<ParametrosTributarios> ParametrosTributarios { get; set; } = null!;
 
+        // --- Auditoría (script 013): la escribe AuditoriaInterceptor ---
+        public DbSet<RegistroAuditoria> Auditoria { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
