@@ -141,6 +141,15 @@ export const routes: Routes = [
         loadComponent: () => import('./features/finanzas/finanzas').then((m) => m.Finanzas),
       },
       {
+        // Configuración: solo Administrador
+        path: 'configuracion',
+        title: 'Configuración',
+        canActivate: [authGuard],
+        data: { roles: [ROLES.administrador] },
+        loadComponent: () =>
+          import('./features/configuracion/configuracion').then((m) => m.Configuracion),
+      },
+      {
         path: 'materiales',
         title: 'Materiales',
         canActivate: [authGuard],

@@ -34,6 +34,7 @@ builder.Services.AddScoped<CotizacionesService>();
 builder.Services.AddScoped<InicioService>();
 builder.Services.AddScoped<FinanzasService>();
 builder.Services.AddSingleton<SoportesGastoService>();
+builder.Services.AddScoped<ParametrosTributariosService>();
 
 // --- Autenticación y autorización ---
 

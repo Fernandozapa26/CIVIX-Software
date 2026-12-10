@@ -41,6 +41,9 @@ namespace civix_backend.Data
 
         public DbSet<PagoObra> PagosObra { get; set; } = null!;
 
+        // --- Parámetros tributarios para cotizar (script 011) ---
+        public DbSet<ParametrosTributarios> ParametrosTributarios { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

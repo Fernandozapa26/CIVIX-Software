@@ -16,8 +16,18 @@ import { Observable } from 'rxjs';
 import { obtenerMensajeError } from '../../../../core/utils/http-error';
 import { UsuarioOpcion } from '../../../obras/obra.model';
 import { ObrasService } from '../../../obras/obras.service';
-import { CotizacionDetalle, GuardarCotizacionPayload } from '../../cotizaciones.models';
-import { CotizacionesService, formatearPesos } from '../../cotizaciones.service';
+import {
+  CotizacionDetalle,
+  GuardarCotizacionPayload,
+  ParametrosTributarios,
+  TIPOS_CONTRATO,
+  TipoContrato,
+} from '../../cotizaciones.models';
+import {
+  CotizacionesService,
+  formatearPesos,
+  liquidarCotizacion,
+} from '../../cotizaciones.service';
 
 /**
  * Crear (RF-008) y editar cotizaciones con ítems; el total se calcula en vivo (RF-009)
@@ -43,6 +53,9 @@ export class CotizacionForm {
   readonly esEdicion = computed(() => !!this.id());
 
   readonly clientes = signal<UsuarioOpcion[]>([]);
+  readonly tiposContrato = TIPOS_CONTRATO;
+  /** Parámetros tributarios vigentes (IVA, retención, UVT y AIU sugerido). */
+  readonly parametros = signal<ParametrosTributarios | null>(null);
   readonly cotizacion = signal<CotizacionDetalle | null>(null);
   readonly cargando = signal(false);
   readonly guardando = signal(false);
@@ -57,6 +70,20 @@ export class CotizacionForm {
     ubicacion: ['', Validators.maxLength(250)],
     descripcion: ['', Validators.maxLength(1000)],
     items: this.fb.array([this.crearItem()]),
+    // Condiciones económicas: AIU, IVA, retención, validez y forma de pago.
+    tipoContrato: this.fb.nonNullable.control<TipoContrato>('Obra con AIU', Validators.required),
+    porcentajeAdministracion: [10, [Validators.required, Validators.min(0), Validators.max(50)]],
+    porcentajeImprevistos: [5, [Validators.required, Validators.min(0), Validators.max(50)]],
+    porcentajeUtilidad: [5, [Validators.required, Validators.min(0), Validators.max(50)]],
+    porcentajeIva: [19, [Validators.required, Validators.min(0), Validators.max(30)]],
+    aplicaRetencion: [true],
+    validezDias: [30, [Validators.required, Validators.min(1), Validators.max(365)]],
+    formaPago: ['', Validators.maxLength(250)],
+  });
+
+  /** Valores de las condiciones como signal para liquidar en vivo. */
+  private readonly valoresFormulario = toSignal(this.formulario.valueChanges, {
+    initialValue: this.formulario.getRawValue(),
   });
 
   /** Valores de los ítems como signal para recalcular el total en vivo. */
@@ -65,13 +92,34 @@ export class CotizacionForm {
     { initialValue: this.formulario.controls.items.getRawValue() as ValorItem[] },
   );
 
-  readonly total = computed(() =>
-    this.valoresItems().reduce(
-      (suma, item) =>
-        suma + redondear(Number(item.cantidad ?? 0) * Number(item.precioUnitario ?? 0)),
-      0,
-    ),
-  );
+  /** Liquidación en vivo con la misma fórmula del backend (RF-009). */
+  readonly liquidacion = computed(() => {
+    const v = this.valoresFormulario();
+    const parametros = this.parametros();
+    return liquidarCotizacion(
+      this.valoresItems().map((i) => ({
+        cantidad: Number(i.cantidad ?? 0),
+        precioUnitario: Number(i.precioUnitario ?? 0),
+      })),
+      {
+        tipoContrato: v.tipoContrato ?? 'Obra con AIU',
+        porcentajeAdministracion: Number(v.porcentajeAdministracion ?? 0),
+        porcentajeImprevistos: Number(v.porcentajeImprevistos ?? 0),
+        porcentajeUtilidad: Number(v.porcentajeUtilidad ?? 0),
+        porcentajeIva: Number(v.porcentajeIva ?? 0),
+        porcentajeRetencion: v.aplicaRetencion
+          ? (parametros?.porcentajeRetencionConstruccion ?? 0)
+          : 0,
+        baseMinimaRetencion: parametros
+          ? parametros.valorUvt * parametros.baseMinimaRetencionUvt
+          : 0,
+      },
+    );
+  });
+
+  readonly total = computed(() => this.liquidacion().total);
+
+  readonly esObraConAiu = computed(() => this.valoresFormulario().tipoContrato === 'Obra con AIU');
 
   readonly formatearPesos = formatearPesos;
 
@@ -79,6 +127,23 @@ export class CotizacionForm {
     this.obrasService.listarUsuarios('Cliente').subscribe({
       next: (lista) => this.clientes.set(lista),
       error: () => this.clientes.set([]),
+    });
+
+    // En una cotización nueva se sugieren el AIU, el IVA y la validez de los parámetros vigentes.
+    this.cotizacionesService.obtenerParametros().subscribe({
+      next: (parametros) => {
+        this.parametros.set(parametros);
+        if (!this.id()) {
+          this.formulario.patchValue({
+            porcentajeAdministracion: parametros.administracionPorDefecto,
+            porcentajeImprevistos: parametros.imprevistosPorDefecto,
+            porcentajeUtilidad: parametros.utilidadPorDefecto,
+            porcentajeIva: parametros.porcentajeIva,
+            validezDias: parametros.validezDiasPorDefecto,
+          });
+        }
+      },
+      error: () => this.parametros.set(null),
     });
 
     effect(() => {
@@ -143,6 +208,14 @@ export class CotizacionForm {
           fecha: cotizacion.fecha.slice(0, 10),
           ubicacion: cotizacion.ubicacion ?? '',
           descripcion: cotizacion.descripcion ?? '',
+          tipoContrato: cotizacion.tipoContrato ?? 'Obra con AIU',
+          porcentajeAdministracion: cotizacion.porcentajeAdministracion ?? 0,
+          porcentajeImprevistos: cotizacion.porcentajeImprevistos ?? 0,
+          porcentajeUtilidad: cotizacion.porcentajeUtilidad ?? 0,
+          porcentajeIva: cotizacion.porcentajeIva ?? 0,
+          aplicaRetencion: (cotizacion.porcentajeRetencion ?? 0) > 0,
+          validezDias: cotizacion.validezDias || 30,
+          formaPago: cotizacion.formaPago ?? '',
         });
 
         if (this.bloqueada()) {
@@ -181,6 +254,14 @@ export class CotizacionForm {
         cantidad: Number(item.cantidad),
         precioUnitario: Number(item.precioUnitario),
       })),
+      tipoContrato: valores.tipoContrato,
+      porcentajeAdministracion: Number(valores.porcentajeAdministracion),
+      porcentajeImprevistos: Number(valores.porcentajeImprevistos),
+      porcentajeUtilidad: Number(valores.porcentajeUtilidad),
+      porcentajeIva: Number(valores.porcentajeIva),
+      aplicaRetencion: valores.aplicaRetencion,
+      validezDias: Number(valores.validezDias),
+      formaPago: valores.formaPago.trim() || null,
     };
 
     const id = Number(this.id());

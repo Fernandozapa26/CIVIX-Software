@@ -36,6 +36,32 @@ namespace civix_backend.DTOs.Cotizaciones
 
         [MinLength(1, ErrorMessage = "Agrega al menos un ítem.")]
         public List<ItemCotizacionDto> Items { get; set; } = new();
+
+        // ---------- Condiciones económicas (si no se envían: Obra con AIU y 0 %) ----------
+
+        /// <summary>"Obra con AIU" o "Suministro o servicio".</summary>
+        public string? TipoContrato { get; set; }
+
+        [Range(0, 50, ErrorMessage = "La administración debe estar entre 0 % y 50 %.")]
+        public decimal? PorcentajeAdministracion { get; set; }
+
+        [Range(0, 50, ErrorMessage = "Los imprevistos deben estar entre 0 % y 50 %.")]
+        public decimal? PorcentajeImprevistos { get; set; }
+
+        [Range(0, 50, ErrorMessage = "La utilidad debe estar entre 0 % y 50 %.")]
+        public decimal? PorcentajeUtilidad { get; set; }
+
+        [Range(0, 30, ErrorMessage = "El IVA debe estar entre 0 % y 30 %.")]
+        public decimal? PorcentajeIva { get; set; }
+
+        /// <summary>Si es true, se estima la retención en la fuente con los parámetros vigentes.</summary>
+        public bool AplicaRetencion { get; set; }
+
+        [Range(1, 365, ErrorMessage = "La validez debe estar entre 1 y 365 días.")]
+        public int? ValidezDias { get; set; }
+
+        [StringLength(250, ErrorMessage = "La forma de pago admite máximo 250 caracteres.")]
+        public string? FormaPago { get; set; }
     }
 
     /// <summary>Cuerpo de POST /api/cotizaciones/{id}/aprobar.</summary>
@@ -90,5 +116,30 @@ namespace civix_backend.DTOs.Cotizaciones
         public DateTime? FechaDecision { get; set; }
         public string? DecididaPor { get; set; }
         public List<ItemCotizacionDetalleDto> Items { get; set; } = new();
+
+        // ---------- Liquidación ----------
+        public string TipoContrato { get; set; } = string.Empty;
+        public decimal PorcentajeAdministracion { get; set; }
+        public decimal PorcentajeImprevistos { get; set; }
+        public decimal PorcentajeUtilidad { get; set; }
+        public decimal PorcentajeIva { get; set; }
+        public decimal PorcentajeRetencion { get; set; }
+        public decimal CostoDirecto { get; set; }
+        public decimal ValorAdministracion { get; set; }
+        public decimal ValorImprevistos { get; set; }
+        public decimal ValorUtilidad { get; set; }
+        public decimal SubtotalAntesIva => CostoDirecto + ValorAdministracion + ValorImprevistos + ValorUtilidad;
+        public decimal BaseIva { get; set; }
+        public decimal ValorIva { get; set; }
+        public decimal ValorRetencion { get; set; }
+        public decimal ValorNeto => Total - ValorRetencion;
+        public int ValidezDias { get; set; }
+        public DateTime ValidaHasta => Fecha.AddDays(ValidezDias);
+        public string? FormaPago { get; set; }
+
+        // ---------- Datos tributarios del cliente ----------
+        public string? ClienteTipoDocumento { get; set; }
+        public string? ClienteNumeroDocumento { get; set; }
+        public string? ClienteTelefono { get; set; }
     }
 }

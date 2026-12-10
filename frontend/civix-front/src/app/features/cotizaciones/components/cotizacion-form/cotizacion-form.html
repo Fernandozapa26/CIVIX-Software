@@ -10,7 +10,7 @@
         }
       </h1>
       <p class="cx-subtitle">
-        Registra el cliente, el proyecto y los ítems. El total se calcula automáticamente.
+        Registra el cliente, el proyecto y los ítems. El AIU, el IVA y el total se calculan automáticamente.
       </p>
     </div>
 
@@ -239,10 +239,161 @@
           </div>
         </div>
 
-        <!-- TOTAL (RF-009) -->
         <div class="card-footer bg-white py-3 d-flex justify-content-end align-items-center gap-4">
-          <span class="text-muted fw-semibold">Total de la cotización</span>
-          <span class="fs-4 fw-bold" aria-live="polite">{{ formatearPesos(total()) }}</span>
+          <span class="text-muted fw-semibold">Costo directo</span>
+          <span class="fs-5 fw-bold">{{ formatearPesos(liquidacion().costoDirecto) }}</span>
+        </div>
+      </div>
+
+      <!-- CONDICIONES ECONÓMICAS Y LIQUIDACIÓN (AIU, IVA, RETENCIÓN) -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 mb-0 fw-semibold">
+            <i class="bi bi-calculator me-2" aria-hidden="true"></i>
+            Condiciones económicas e impuestos
+          </h2>
+        </div>
+
+        <div class="card-body">
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="row g-3">
+                <div class="col-12">
+                  <label for="cot-tipo" class="form-label fw-semibold">
+                    Tipo de contrato <span class="text-danger" aria-hidden="true">*</span>
+                  </label>
+                  <select id="cot-tipo" class="form-select" formControlName="tipoContrato" aria-describedby="cot-tipo-ayuda">
+                    @for (tipo of tiposContrato; track tipo) {
+                      <option [ngValue]="tipo">{{ tipo }}</option>
+                    }
+                  </select>
+                  <div id="cot-tipo-ayuda" class="form-text">
+                    @if (esObraConAiu()) {
+                      Construcción de inmueble: el IVA se liquida solo sobre la utilidad
+                      (art. 3 del Decreto 1372 de 1992).
+                    } @else {
+                      Suministro, servicio o reparación: el IVA se liquida sobre todo el valor antes de IVA.
+                    }
+                  </div>
+                </div>
+
+                <div class="col-4">
+                  <label for="cot-adm" class="form-label fw-semibold">Administración</label>
+                  <div class="input-group">
+                    <input id="cot-adm" type="number" class="form-control" formControlName="porcentajeAdministracion"
+                      min="0" max="50" step="any" [class.is-invalid]="invalido(formulario.controls.porcentajeAdministracion)" />
+                    <span class="input-group-text">%</span>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <label for="cot-imp" class="form-label fw-semibold">Imprevistos</label>
+                  <div class="input-group">
+                    <input id="cot-imp" type="number" class="form-control" formControlName="porcentajeImprevistos"
+                      min="0" max="50" step="any" [class.is-invalid]="invalido(formulario.controls.porcentajeImprevistos)" />
+                    <span class="input-group-text">%</span>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <label for="cot-uti" class="form-label fw-semibold">Utilidad</label>
+                  <div class="input-group">
+                    <input id="cot-uti" type="number" class="form-control" formControlName="porcentajeUtilidad"
+                      min="0" max="50" step="any" [class.is-invalid]="invalido(formulario.controls.porcentajeUtilidad)" />
+                    <span class="input-group-text">%</span>
+                  </div>
+                </div>
+
+                <div class="col-4">
+                  <label for="cot-iva" class="form-label fw-semibold">IVA</label>
+                  <div class="input-group">
+                    <input id="cot-iva" type="number" class="form-control" formControlName="porcentajeIva"
+                      min="0" max="30" step="any" [class.is-invalid]="invalido(formulario.controls.porcentajeIva)" />
+                    <span class="input-group-text">%</span>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <label for="cot-validez" class="form-label fw-semibold">Validez</label>
+                  <div class="input-group">
+                    <input id="cot-validez" type="number" class="form-control" formControlName="validezDias"
+                      min="1" max="365" step="1" [class.is-invalid]="invalido(formulario.controls.validezDias)" />
+                    <span class="input-group-text">días</span>
+                  </div>
+                </div>
+                <div class="col-4 d-flex align-items-end">
+                  <div class="form-check mb-2">
+                    <input id="cot-retencion" type="checkbox" class="form-check-input" formControlName="aplicaRetencion" />
+                    <label for="cot-retencion" class="form-check-label">
+                      Estimar retención en la fuente
+                      @if (parametros(); as p) {
+                        ({{ p.porcentajeRetencionConstruccion }} %)
+                      }
+                    </label>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <label for="cot-pago" class="form-label fw-semibold">Forma de pago</label>
+                  <input id="cot-pago" type="text" class="form-control" formControlName="formaPago" maxlength="250"
+                    placeholder="Ej.: 30 % de anticipo y el saldo por cortes de obra quincenales" />
+                </div>
+              </div>
+            </div>
+
+            <!-- LIQUIDACIÓN (RF-009) -->
+            <div class="col-lg-6">
+              <table class="table table-sm liquidacion mb-0" aria-live="polite">
+                <caption class="visually-hidden">Liquidación de la cotización</caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Costo directo</th>
+                    <td class="text-end">{{ formatearPesos(liquidacion().costoDirecto) }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Administración ({{ formulario.controls.porcentajeAdministracion.value }} %)</th>
+                    <td class="text-end">{{ formatearPesos(liquidacion().valorAdministracion) }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Imprevistos ({{ formulario.controls.porcentajeImprevistos.value }} %)</th>
+                    <td class="text-end">{{ formatearPesos(liquidacion().valorImprevistos) }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Utilidad ({{ formulario.controls.porcentajeUtilidad.value }} %)</th>
+                    <td class="text-end">{{ formatearPesos(liquidacion().valorUtilidad) }}</td>
+                  </tr>
+                  <tr class="fw-semibold">
+                    <th scope="row">Subtotal antes de IVA</th>
+                    <td class="text-end">{{ formatearPesos(liquidacion().subtotalAntesIva) }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      IVA {{ formulario.controls.porcentajeIva.value }} %
+                      <span class="d-block small text-secondary fw-normal">
+                        sobre {{ esObraConAiu() ? 'la utilidad' : 'el subtotal' }}: {{ formatearPesos(liquidacion().baseIva) }}
+                      </span>
+                    </th>
+                    <td class="text-end">{{ formatearPesos(liquidacion().valorIva) }}</td>
+                  </tr>
+                  <tr class="liquidacion-total">
+                    <th scope="row">Total de la cotización</th>
+                    <td class="text-end">{{ formatearPesos(total()) }}</td>
+                  </tr>
+                  @if (liquidacion().valorRetencion > 0) {
+                    <tr class="text-secondary">
+                      <th scope="row" class="fw-normal">Retención en la fuente estimada</th>
+                      <td class="text-end">−{{ formatearPesos(liquidacion().valorRetencion) }}</td>
+                    </tr>
+                    <tr class="fw-semibold">
+                      <th scope="row">Valor neto a recibir</th>
+                      <td class="text-end">{{ formatearPesos(liquidacion().valorNeto) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <p class="small text-secondary mt-2 mb-0">
+                Al aprobarla, el presupuesto de costos de la obra será costo directo + administración + imprevistos:
+                <strong>{{ formatearPesos(liquidacion().costoDirecto + liquidacion().valorAdministracion + liquidacion().valorImprevistos) }}</strong>.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 

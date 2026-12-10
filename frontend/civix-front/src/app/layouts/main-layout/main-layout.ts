@@ -114,6 +114,13 @@ export class MainLayout {
       descripcion: 'Clientes e ingenieros',
       roles: [ROLES.administrador],
     },
+    {
+      label: 'Configuración',
+      icon: 'bi-sliders',
+      route: '/app/configuracion',
+      descripcion: 'Impuestos y auditoría',
+      roles: [ROLES.administrador],
+    },
   ];
 
   // Solo las opciones permitidas para los roles del usuario con sesión

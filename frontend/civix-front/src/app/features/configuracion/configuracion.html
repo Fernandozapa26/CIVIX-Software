@@ -1,0 +1,130 @@
+<section class="configuracion">
+  <header class="cx-page-header">
+    <div>
+      <p class="cx-eyebrow">Administración</p>
+      <h1 class="cx-title">Configuración</h1>
+      <p class="cx-subtitle">
+        Tarifas con las que CIVIX liquida las cotizaciones. Actualízalas cuando cambie la ley o la UVT del año.
+      </p>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <div class="d-flex align-items-center gap-2 text-muted py-5" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Cargando parámetros…
+    </div>
+  } @else {
+    <form class="card border-0 shadow-sm" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0 fw-semibold">
+          <i class="bi bi-percent me-2" aria-hidden="true"></i>Parámetros tributarios
+        </h2>
+      </div>
+
+      <div class="card-body">
+        <h3 class="h6 fw-semibold text-secondary mb-3">Impuestos</h3>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <label for="par-iva" class="form-label fw-semibold">IVA general</label>
+            <div class="input-group">
+              <input id="par-iva" type="number" class="form-control" formControlName="porcentajeIva" step="any"
+                [class.is-invalid]="invalido(form.controls.porcentajeIva)" />
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label for="par-ret" class="form-label fw-semibold">Retención en contratos de construcción</label>
+            <div class="input-group">
+              <input id="par-ret" type="number" class="form-control" formControlName="porcentajeRetencionConstruccion" step="any"
+                [class.is-invalid]="invalido(form.controls.porcentajeRetencionConstruccion)" />
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label for="par-uvt" class="form-label fw-semibold">Valor de la UVT del año</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input id="par-uvt" type="number" class="form-control" formControlName="valorUvt" step="any"
+                [class.is-invalid]="invalido(form.controls.valorUvt)" />
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label for="par-base" class="form-label fw-semibold">Base mínima de retención</label>
+            <div class="input-group">
+              <input id="par-base" type="number" class="form-control" formControlName="baseMinimaRetencionUvt" step="any"
+                aria-describedby="par-base-ayuda" [class.is-invalid]="invalido(form.controls.baseMinimaRetencionUvt)" />
+              <span class="input-group-text">UVT</span>
+            </div>
+            <div id="par-base-ayuda" class="form-text">Equivale a {{ formatearPesos(baseMinimaPesos()) }}.</div>
+          </div>
+        </div>
+
+        <h3 class="h6 fw-semibold text-secondary mb-3">Valores sugeridos al crear una cotización</h3>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label for="par-adm" class="form-label fw-semibold">Administración</label>
+            <div class="input-group">
+              <input id="par-adm" type="number" class="form-control" formControlName="administracionPorDefecto" step="any"
+                [class.is-invalid]="invalido(form.controls.administracionPorDefecto)" />
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label for="par-imp" class="form-label fw-semibold">Imprevistos</label>
+            <div class="input-group">
+              <input id="par-imp" type="number" class="form-control" formControlName="imprevistosPorDefecto" step="any"
+                [class.is-invalid]="invalido(form.controls.imprevistosPorDefecto)" />
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label for="par-uti" class="form-label fw-semibold">Utilidad</label>
+            <div class="input-group">
+              <input id="par-uti" type="number" class="form-control" formControlName="utilidadPorDefecto" step="any"
+                [class.is-invalid]="invalido(form.controls.utilidadPorDefecto)" />
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label for="par-validez" class="form-label fw-semibold">Validez de la oferta</label>
+            <div class="input-group">
+              <input id="par-validez" type="number" class="form-control" formControlName="validezDiasPorDefecto" step="1"
+                [class.is-invalid]="invalido(form.controls.validezDiasPorDefecto)" />
+              <span class="input-group-text">días</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="small text-secondary mt-4 mb-0">
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+          Las cotizaciones guardan los porcentajes con los que se calcularon: un cambio aquí no altera las que ya existen.
+          @if (parametros()?.fechaActualizacion; as fecha) {
+            Última actualización: {{ formatearFecha(fecha) }}
+            @if (parametros()?.actualizadoPor; as quien) {
+              por {{ quien }}
+            }.
+          }
+        </p>
+
+        @if (error()) {
+          <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error() }}</div>
+        }
+        @if (mensajeExito()) {
+          <div class="alert alert-success mt-3 mb-0" role="status">{{ mensajeExito() }}</div>
+        }
+      </div>
+
+      <div class="card-footer bg-white py-3 d-flex justify-content-end">
+        <button type="submit" class="btn btn-warning fw-semibold" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-check-lg me-2" aria-hidden="true"></i>
+          }
+          Guardar parámetros
+        </button>
+      </div>
+    </form>
+  }
+</section>
