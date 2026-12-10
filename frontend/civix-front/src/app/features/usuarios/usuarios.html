@@ -112,6 +112,14 @@
                         }
                       </span>
                       <a class="usuario__correo" [href]="'mailto:' + u.correo">{{ u.correo }}</a>
+                      @if (!u.correoVerificado) {
+                        <span class="cx-chip cx-chip--warning mt-1" title="El usuario no ha escrito el código que se le envió">
+                          Correo sin verificar
+                        </span>
+                      }
+                      @if (u.numeroDocumento) {
+                        <span class="small text-secondary">{{ u.tipoDocumento }} {{ u.numeroDocumento }}</span>
+                      }
                     </span>
                   </span>
                 </td>
@@ -246,6 +254,30 @@
                   <option [ngValue]="3">Cliente</option>
                   <option [ngValue]="1">Administrador</option>
                 </select>
+              </div>
+
+              <div>
+                <label for="usuario-tipo-doc" class="form-label">Tipo de documento</label>
+                <select id="usuario-tipo-doc" class="form-select" formControlName="tipoDocumento">
+                  <option value="">Sin documento</option>
+                  <option value="CC">Cédula de ciudadanía (CC)</option>
+                  <option value="NIT">NIT</option>
+                  <option value="CE">Cédula de extranjería (CE)</option>
+                  <option value="PAS">Pasaporte</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="usuario-num-doc" class="form-label">Número de documento</label>
+                <input id="usuario-num-doc" type="text" class="form-control" formControlName="numeroDocumento"
+                  maxlength="25" placeholder="Ej.: 900123456-8" aria-describedby="usuario-num-doc-ayuda" />
+                <div id="usuario-num-doc-ayuda" class="form-text">El NIT se valida con su dígito de verificación.</div>
+              </div>
+
+              <div>
+                <label for="usuario-telefono" class="form-label">Teléfono</label>
+                <input id="usuario-telefono" type="tel" class="form-control" formControlName="telefono"
+                  maxlength="20" placeholder="Ej.: 300 123 4567" />
               </div>
 
               @if (esEdicion()) {

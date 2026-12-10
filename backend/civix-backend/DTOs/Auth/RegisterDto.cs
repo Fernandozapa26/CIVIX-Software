@@ -25,5 +25,15 @@ namespace civix_backend.DTOs.Auth
 
         [Range(1, 3, ErrorMessage = "El rol indicado no existe.")]
         public int? RolId { get; set; }
+
+        /// <summary>CC, NIT, CE o PAS. Opcional; se usa en las cotizaciones del cliente.</summary>
+        public string? TipoDocumento { get; set; }
+
+        [StringLength(25)]
+        public string? NumeroDocumento { get; set; }
+
+        [StringLength(20, ErrorMessage = "El teléfono admite máximo 20 caracteres.")]
+        [RegularExpression(@"^[0-9+()\-\s]*$", ErrorMessage = "El teléfono solo puede tener números, espacios, +, ( ) y -.")]
+        public string? Telefono { get; set; }
     }
 }

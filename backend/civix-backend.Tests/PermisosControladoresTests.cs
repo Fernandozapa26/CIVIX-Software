@@ -39,6 +39,27 @@ namespace civix_backend.Tests
         }
 
         [Fact]
+        public void LasFinanzasDeLaObraSonSoloParaAdministradorEIngeniero()
+        {
+            // El cliente no ve gastos, pagos ni márgenes de la obra.
+            Assert.Equal(RolesSistema.Gestion, RolesDe(typeof(FinanzasController)));
+        }
+
+        [Fact]
+        public void LaAuditoriaEsSoloParaElAdministrador()
+        {
+            Assert.Equal(RolesSistema.Administrador, RolesDe(typeof(AuditoriaController)));
+        }
+
+        [Fact]
+        public void SoloElAdministradorCambiaLosParametrosTributarios()
+        {
+            Assert.Equal(RolesSistema.Gestion, RolesDe(typeof(ParametrosTributariosController)));
+            Assert.Equal(RolesSistema.Administrador,
+                RolesDe(typeof(ParametrosTributariosController).GetMethod(nameof(ParametrosTributariosController.Actualizar))!));
+        }
+
+        [Fact]
         public void UsuariosEsSoloParaElAdministrador()
         {
             Assert.Equal(RolesSistema.Administrador, RolesDe(typeof(UsuariosController)));
@@ -47,10 +68,9 @@ namespace civix_backend.Tests
         [Fact]
         public void TodosLosControladoresDeNegocioExigenAutenticacion()
         {
-            // Los únicos controladores públicos son el de autenticación, el formulario de
-            // contacto de la landing (visitantes sin sesión, con límite de envíos por IP)
-            // y el de ejemplo de la plantilla.
-            var publicos = new[] { "AuthController", "ContactoController", "WeatherForecastController" };
+            // Los únicos controladores públicos son el de autenticación y el formulario de
+            // contacto de la landing (visitantes sin sesión, con límite de envíos por IP).
+            var publicos = new[] { "AuthController", "ContactoController" };
 
             var sinAutorizacion = typeof(CotizacionesController).Assembly.GetTypes()
                 .Where(t => t.Name.EndsWith("Controller") && !t.IsAbstract && !publicos.Contains(t.Name))

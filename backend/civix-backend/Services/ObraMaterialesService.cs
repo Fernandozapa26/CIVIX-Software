@@ -236,7 +236,17 @@ namespace civix_backend.Services
                 .ToListAsync();
 
             var ejecutado = registros.Sum(r => Math.Round(r.Cantidad * r.PrecioUnitario, 2));
-            var saldo = presupuesto - ejecutado;
+
+            // Los demás gastos de la obra (mano de obra, equipos, transporte...) también consumen el
+            // presupuesto: el saldo es el mismo que muestra el módulo de Finanzas.
+            var otrosGastos = (await _context.GastosObra
+                .AsNoTracking()
+                .Where(g => g.ObraId == obraId)
+                .Select(g => g.ValorTotal)
+                .ToListAsync()).Sum();
+
+            var ejecutadoTotal = ejecutado + otrosGastos;
+            var saldo = presupuesto - ejecutadoTotal;
 
             return new ResumenFinancieroObraDto
             {
@@ -245,8 +255,10 @@ namespace civix_backend.Services
                 CotizacionId = cotizacion?.Id,
                 CotizacionNumero = cotizacion?.Numero,
                 Ejecutado = ejecutado,
+                OtrosGastos = otrosGastos,
+                EjecutadoTotal = ejecutadoTotal,
                 Saldo = saldo,
-                PorcentajeEjecutado = presupuesto > 0 ? Math.Round(ejecutado / presupuesto * 100, 1) : 0m,
+                PorcentajeEjecutado = presupuesto > 0 ? Math.Round(ejecutadoTotal / presupuesto * 100, 1) : 0m,
                 Excedido = saldo < 0,
                 MaterialesSinPrecio = registros.Count(r => r.PrecioUnitario == 0)
             };

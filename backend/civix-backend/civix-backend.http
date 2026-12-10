@@ -1,7 +1,7 @@
 @civix_backend_HostAddress = http://localhost:5067
 
-GET {{civix_backend_HostAddress}}/weatherforecast/
-Accept: application/json
+# Estado de la API y de la base de datos
+GET {{civix_backend_HostAddress}}/health
 
 ###
 

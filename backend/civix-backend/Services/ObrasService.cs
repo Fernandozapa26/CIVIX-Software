@@ -158,6 +158,14 @@ namespace civix_backend.Services
                     ? $"la cotización {cotizaciones[0]} vinculada"
                     : $"las cotizaciones {string.Join(", ", cotizaciones)} vinculadas");
 
+            var gastos = await _context.GastosObra.CountAsync(g => g.ObraId == id);
+            if (gastos > 0)
+                motivos.Add(gastos == 1 ? "1 gasto registrado" : $"{gastos} gastos registrados");
+
+            var pagos = await _context.PagosObra.CountAsync(p => p.ObraId == id);
+            if (pagos > 0)
+                motivos.Add(pagos == 1 ? "1 pago del cliente registrado" : $"{pagos} pagos del cliente registrados");
+
             var retirosRecibidos = await _context.RetirosMaterial.CountAsync(r => r.ObraDestinoId == id);
             if (retirosRecibidos > 0)
                 motivos.Add(retirosRecibidos == 1

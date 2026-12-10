@@ -1,8 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { CODIGO_CORREO_NO_VERIFICADO } from '../../../core/models/auth.models';
 import { AuthService, RUTA_INICIO } from '../../../core/services/auth.service';
 import { obtenerMensajeError } from '../../../core/utils/http-error';
 
@@ -59,6 +61,15 @@ export class Login {
           void this.router.navigateByUrl(this.obtenerRutaDestino());
         },
         error: (error: unknown) => {
+          // Contraseña correcta, pero falta verificar el correo: se pide el código.
+          const cuerpo = error instanceof HttpErrorResponse ? (error.error as { codigo?: string; correo?: string } | null) : null;
+          if (error instanceof HttpErrorResponse && error.status === 403 && cuerpo?.codigo === CODIGO_CORREO_NO_VERIFICADO) {
+            void this.router.navigate(['/verificar-correo'], {
+              queryParams: { correo: cuerpo.correo ?? this.form.controls.correo.value.trim(), reenviar: 1 },
+            });
+            return;
+          }
+
           this.error.set(obtenerMensajeError(error));
         },
       });

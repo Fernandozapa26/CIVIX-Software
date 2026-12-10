@@ -14,18 +14,61 @@ namespace civix_backend.Controllers
         private readonly AuthService _authService;
         private readonly AccesoObrasService _accesoObrasService;
         private readonly RecuperacionPasswordService _recuperacionPassword;
+        private readonly VerificacionCorreoService _verificacionCorreo;
 
         /// <summary>Nombre de la política de límite de intentos (definida en Program.cs).</summary>
         public const string PoliticaRecuperacion = "recuperacion-password";
 
+        /// <summary>Política de límite para verificar el correo y reenviar el código.</summary>
+        public const string PoliticaVerificacion = "verificacion-correo";
+
+        /// <summary>Código que recibe el frontend cuando la contraseña es correcta pero falta verificar el correo.</summary>
+        public const string CodigoCorreoNoVerificado = "CORREO_NO_VERIFICADO";
+
         public AuthController(
             AuthService authService,
             AccesoObrasService accesoObrasService,
-            RecuperacionPasswordService recuperacionPassword)
+            RecuperacionPasswordService recuperacionPassword,
+            VerificacionCorreoService verificacionCorreo)
         {
             _authService = authService;
             _accesoObrasService = accesoObrasService;
             _recuperacionPassword = recuperacionPassword;
+            _verificacionCorreo = verificacionCorreo;
+        }
+
+        /// <summary>
+        /// POST /api/auth/verificar-correo — confirma el correo con el código de 6 dígitos.
+        /// Si es correcto, devuelve la sesión (igual que el login).
+        /// </summary>
+        [HttpPost("verificar-correo")]
+        [AllowAnonymous]
+        [EnableRateLimiting(PoliticaVerificacion)]
+        public async Task<IActionResult> VerificarCorreo([FromBody] VerificarCorreoDto dto, CancellationToken cancelacion)
+        {
+            var resultado = await _verificacionCorreo.VerificarAsync(dto.Correo, dto.Codigo, cancelacion);
+
+            return resultado.Exito
+                ? Ok(resultado.Dato)
+                : StatusCode(resultado.CodigoError, new { Mensaje = resultado.Mensaje });
+        }
+
+        /// <summary>
+        /// POST /api/auth/reenviar-codigo — envía un código nuevo. Siempre responde lo mismo,
+        /// exista o no la cuenta, para no revelar qué correos están registrados.
+        /// </summary>
+        [HttpPost("reenviar-codigo")]
+        [AllowAnonymous]
+        [EnableRateLimiting(PoliticaVerificacion)]
+        public async Task<IActionResult> ReenviarCodigo([FromBody] SolicitarRecuperacionDto dto, CancellationToken cancelacion)
+        {
+            await _verificacionCorreo.EnviarCodigoAsync(dto.Correo, cancelacion);
+
+            return Ok(new
+            {
+                Mensaje = "Si la cuenta está pendiente de verificación, te enviamos un código nuevo. " +
+                          "Revisa tu bandeja de entrada y la carpeta de spam."
+            });
         }
 
         /// <summary>
@@ -78,14 +121,24 @@ namespace civix_backend.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
-            var respuesta = await _authService.LoginAsync(dto);
+            var resultado = await _authService.IniciarSesionAsync(dto);
 
-            if (respuesta is null)
+            if (resultado.CorreoSinVerificar)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    Mensaje = "Debes verificar tu correo antes de iniciar sesión. Te enviamos un código.",
+                    Codigo = CodigoCorreoNoVerificado,
+                    Correo = dto.Correo.Trim().ToLowerInvariant()
+                });
+            }
+
+            if (resultado.Datos is null)
             {
                 return Unauthorized(new { Mensaje = "Correo o contraseña incorrectos." });
             }
 
-            return Ok(respuesta);
+            return Ok(resultado.Datos);
         }
 
         /// <summary>
@@ -94,7 +147,8 @@ namespace civix_backend.Controllers
         /// </summary>
         [HttpPost("register")]
         [AllowAnonymous]
-        public async Task<IActionResult> Register([FromBody] RegisterDto dto)
+        [EnableRateLimiting(PoliticaVerificacion)]
+        public async Task<IActionResult> Register([FromBody] RegisterDto dto, CancellationToken cancelacion)
         {
             var esAdministrador = User.IsInRole(RolesSistema.Administrador);
 
@@ -104,6 +158,19 @@ namespace civix_backend.Controllers
             {
                 var error = new { Mensaje = resultado.Error };
                 return resultado.EsConflicto ? Conflict(error) : BadRequest(error);
+            }
+
+            if (!esAdministrador)
+            {
+                // Registro público: la cuenta queda pendiente hasta que el usuario escriba el código.
+                await _verificacionCorreo.EnviarCodigoAsync(resultado.Datos.Correo, cancelacion);
+
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    RequiereVerificacion = true,
+                    Correo = resultado.Datos.Correo,
+                    Mensaje = "Te enviamos un código de 6 dígitos para verificar tu correo."
+                });
             }
 
             return StatusCode(StatusCodes.Status201Created, resultado.Datos);

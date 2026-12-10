@@ -95,7 +95,7 @@ npm start
 
 ## 6. Verificar
 
-1. `Invoke-RestMethod http://localhost:5067/WeatherForecast/hola` responde *Hola mundo desde CIVIX*.
+1. `Invoke-RestMethod http://localhost:5067/health` responde *Healthy* (la API llega a la base de datos).
 2. En `http://localhost:4200` iniciar sesión con `admin@civix.co` / `Admin123`.
 3. El panel de Inicio carga sus indicadores (la API llega a la base de datos).
 

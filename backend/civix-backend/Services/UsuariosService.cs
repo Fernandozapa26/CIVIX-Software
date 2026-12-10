@@ -38,7 +38,11 @@ namespace civix_backend.Services
                     Roles = u.UsuariosRoles.OrderBy(ur => ur.RolId).Select(ur => ur.Rol.Nombre).ToList(),
                     Activo = u.Activo,
                     FechaCreacion = u.FechaCreacion,
-                    ObrasAsignadas = u.ObrasAsignadas.Count(ou => ou.Activo)
+                    ObrasAsignadas = u.ObrasAsignadas.Count(ou => ou.Activo),
+                    CorreoVerificado = u.CorreoVerificado,
+                    TipoDocumento = u.TipoDocumento,
+                    NumeroDocumento = u.NumeroDocumento,
+                    Telefono = u.Telefono
                 })
                 .ToListAsync();
         }
@@ -80,9 +84,24 @@ namespace civix_backend.Services
                 return ResultadoOperacion<UsuarioAdminDto>.Invalido("El rol indicado no existe.");
             }
 
+            var (documento, errorDocumento) = DatosTributarios.Validar(dto.TipoDocumento, dto.NumeroDocumento);
+            if (errorDocumento is not null)
+            {
+                return ResultadoOperacion<UsuarioAdminDto>.Invalido(errorDocumento);
+            }
+
+            if (documento is not null &&
+                await _context.Usuarios.AnyAsync(u => u.NumeroDocumento == documento && u.TipoDocumento == dto.TipoDocumento && u.Id != id))
+            {
+                return ResultadoOperacion<UsuarioAdminDto>.Conflicto("Ya existe otro usuario con ese documento.");
+            }
+
             usuario.Nombre = dto.Nombre.Trim();
             usuario.Correo = correo;
             usuario.Activo = dto.Activo;
+            usuario.TipoDocumento = documento is null ? null : dto.TipoDocumento;
+            usuario.NumeroDocumento = documento;
+            usuario.Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim();
 
             if (!string.IsNullOrWhiteSpace(dto.Password))
             {

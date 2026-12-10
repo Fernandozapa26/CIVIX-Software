@@ -1,0 +1,33 @@
+@use '../auth-form';
+
+.codigo {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5em;
+}
+
+.aviso {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: #e5f3eb;
+  color: #1d5c3a;
+  font-size: 0.92rem;
+}
+
+.reenvio {
+  margin-top: 1.25rem;
+  color: var(--civix-texto-suave);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--civix-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

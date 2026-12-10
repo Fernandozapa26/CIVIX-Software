@@ -50,6 +50,29 @@ namespace civix_backend.Data.Configurations
 
             entity.Property(c => c.Activo).IsRequired();
 
+            // Liquidación tributaria (database/scripts/011_parametros_tributarios_aiu.sql).
+            entity.Property(c => c.TipoContrato).HasMaxLength(30).IsRequired();
+            foreach (var porcentaje in new[]
+                     {
+                         nameof(Cotizacion.PorcentajeAdministracion), nameof(Cotizacion.PorcentajeImprevistos),
+                         nameof(Cotizacion.PorcentajeUtilidad), nameof(Cotizacion.PorcentajeIva),
+                         nameof(Cotizacion.PorcentajeRetencion)
+                     })
+            {
+                entity.Property(porcentaje).HasColumnType("decimal(5,2)").IsRequired();
+            }
+            foreach (var valor in new[]
+                     {
+                         nameof(Cotizacion.CostoDirecto), nameof(Cotizacion.ValorAdministracion),
+                         nameof(Cotizacion.ValorImprevistos), nameof(Cotizacion.ValorUtilidad),
+                         nameof(Cotizacion.BaseIva), nameof(Cotizacion.ValorIva), nameof(Cotizacion.ValorRetencion)
+                     })
+            {
+                entity.Property(valor).HasColumnType("decimal(18,2)").IsRequired();
+            }
+            entity.Property(c => c.ValidezDias).IsRequired();
+            entity.Property(c => c.FormaPago).HasMaxLength(250);
+
             entity.Property(c => c.FechaDecision).HasColumnType("datetime2");
 
             entity.HasOne(c => c.CreadoPor)

@@ -1,0 +1,166 @@
+/* Semáforo financiero */
+.semaforo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--cx-radio-sm);
+  border-left: 4px solid var(--cx-borde-fuerte);
+  background: var(--cx-gris-suave);
+  color: var(--cx-texto);
+}
+
+.semaforo--verde {
+  border-left-color: var(--cx-verde);
+  background: var(--cx-verde-suave);
+}
+
+.semaforo--amarillo {
+  border-left-color: var(--cx-amarillo);
+  background: var(--cx-amarillo-suave);
+}
+
+.semaforo--rojo {
+  border-left-color: var(--cx-rojo);
+  background: var(--cx-rojo-suave);
+}
+
+/* Indicadores */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.2rem;
+}
+
+.indicador-etiqueta {
+  color: var(--cx-texto-tenue);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.indicador-valor {
+  color: var(--cx-petroleo);
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.indicador-nota {
+  color: var(--cx-texto-secundario);
+  font-size: 0.8rem;
+}
+
+.indicador--negativo .indicador-valor {
+  color: var(--cx-rojo);
+}
+
+/* Bloques de comparación y categorías */
+.bloque {
+  padding: 1.1rem 1.25rem;
+}
+
+.comparacion-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.barra {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--cx-gris-suave);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--cx-amarillo);
+    transition: width var(--cx-transicion);
+  }
+}
+
+.barra--avance span {
+  background: var(--cx-verde);
+}
+
+.barra--roja span {
+  background: var(--cx-rojo);
+}
+
+.barra--delgada {
+  height: 6px;
+
+  span {
+    background: var(--cx-pizarra);
+  }
+}
+
+.categoria + .categoria {
+  margin-top: 0.8rem;
+}
+
+/* Pestañas de la tabla */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pestana {
+  padding: 6px 12px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--cx-texto-tenue);
+  font-weight: 600;
+
+  &:hover {
+    color: var(--cx-petroleo);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cx-pizarra);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    color: var(--cx-petroleo);
+    border-bottom-color: var(--cx-amarillo);
+  }
+}
+
+.total-formulario {
+  padding: 0.375rem 0;
+  color: var(--cx-petroleo);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.panel-formulario {
+  border-top: 3px solid var(--cx-amarillo) !important;
+  animation: cx-fade-up 260ms ease both;
+}
+
+@media (max-width: 992px) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .indicadores {
+    grid-template-columns: 1fr;
+  }
+}

@@ -107,8 +107,16 @@ export class Register {
       .register({ nombre: nombre.trim(), correo: correo.trim(), password })
       .pipe(finalize(() => this.enviando.set(false)))
       .subscribe({
-        next: () => {
-          void this.router.navigateByUrl(RUTA_INICIO);
+        next: (respuesta) => {
+          if ('token' in respuesta) {
+            void this.router.navigateByUrl(RUTA_INICIO);
+            return;
+          }
+
+          // La cuenta queda pendiente: el usuario escribe el código que le llegó al correo.
+          void this.router.navigate(['/verificar-correo'], {
+            queryParams: { correo: respuesta.correo },
+          });
         },
         error: (error: unknown) => {
           this.error.set(obtenerMensajeError(error));

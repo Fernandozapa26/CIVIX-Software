@@ -15,6 +15,10 @@ export interface UsuarioAdmin {
   activo: boolean;
   fechaCreacion: string;
   obrasAsignadas: number;
+  correoVerificado: boolean;
+  tipoDocumento: string | null;
+  numeroDocumento: string | null;
+  telefono: string | null;
 }
 
 /** Cuerpo de PUT /api/usuarios/{id}. password null = conservar la actual. */
@@ -24,6 +28,9 @@ export interface ActualizarUsuarioRequest {
   rolId: number;
   activo: boolean;
   password: string | null;
+  tipoDocumento: string | null;
+  numeroDocumento: string | null;
+  telefono: string | null;
 }
 
 /**

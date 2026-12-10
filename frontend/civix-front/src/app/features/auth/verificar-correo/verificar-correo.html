@@ -1,0 +1,54 @@
+<header class="encabezado">
+  <p class="etiqueta">Verificación</p>
+  <h1 class="titulo">Revisa tu correo</h1>
+  <p class="subtitulo">
+    Enviamos un código de 6 dígitos a <strong>{{ correo }}</strong>. Escríbelo para activar tu cuenta.
+  </p>
+</header>
+
+@if (aviso(); as mensaje) {
+  <p class="aviso" role="status">{{ mensaje }}</p>
+}
+
+@if (error(); as mensaje) {
+  <p class="alerta" role="alert">{{ mensaje }}</p>
+}
+
+<form [formGroup]="form" (ngSubmit)="verificar()" novalidate>
+  <div class="campo">
+    <label for="verificar-codigo">Código de verificación</label>
+    <div class="entrada">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+      <input id="verificar-codigo" class="codigo" type="text" inputmode="numeric" maxlength="6"
+        autocomplete="one-time-code" formControlName="codigo" placeholder="000000" (input)="limpiarCodigo()"
+        [attr.aria-invalid]="campoInvalido()" aria-describedby="verificar-codigo-error" />
+    </div>
+    @if (campoInvalido()) {
+      <p class="error-campo" id="verificar-codigo-error">El código tiene 6 números.</p>
+    }
+  </div>
+
+  <button class="boton" type="submit" [disabled]="enviando()">
+    {{ enviando() ? 'Verificando…' : 'Verificar y entrar' }}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  </button>
+</form>
+
+<p class="reenvio">
+  ¿No te llegó? Revisa la carpeta de spam.
+  @if (segundosParaReenviar() > 0) {
+    Podrás pedir otro código en {{ segundosParaReenviar() }} s.
+  } @else {
+    <button type="button" class="enlace" (click)="reenviar()">Enviar un código nuevo</button>
+  }
+</p>
+
+<p class="cambio">¿Ya la verificaste? <a routerLink="/login">Inicia sesión</a></p>
