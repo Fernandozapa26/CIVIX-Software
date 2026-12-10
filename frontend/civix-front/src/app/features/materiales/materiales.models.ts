@@ -113,7 +113,11 @@ export interface ResumenFinancieroObra {
   cotizacionNumero: string | null;
   /** Costo de todos los materiales registrados, desde que se piden. */
   ejecutado: number;
-  /** Presupuesto − ejecutado. Negativo cuando hay sobrecosto. */
+  /** Gastos de la obra distintos de los materiales (módulo Finanzas). */
+  otrosGastos: number;
+  /** Materiales + otros gastos. */
+  ejecutadoTotal: number;
+  /** Presupuesto − ejecutado total. Negativo cuando hay sobrecosto. */
   saldo: number;
   porcentajeEjecutado: number;
   excedido: boolean;

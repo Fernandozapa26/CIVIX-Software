@@ -44,6 +44,12 @@
           <span class="finanzas-porcentaje">{{ finanzas.porcentajeEjecutado }} %</span>
         </dd>
       </div>
+      @if (finanzas.otrosGastos > 0) {
+        <div>
+          <dt>Otros gastos de la obra</dt>
+          <dd>{{ formatearMoneda(finanzas.otrosGastos) }}</dd>
+        </div>
+      }
       <div>
         <dt>{{ finanzas.excedido ? 'Sobrecosto' : 'Saldo disponible' }}</dt>
         <dd class="finanzas-saldo">
@@ -55,7 +61,7 @@
     <div
       class="finanzas-barra"
       role="progressbar"
-      aria-label="Porcentaje del presupuesto ejecutado en materiales"
+      aria-label="Porcentaje del presupuesto ejecutado"
       [attr.aria-valuenow]="finanzas.porcentajeEjecutado"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -65,6 +71,12 @@
       ></span>
     </div>
 
+    @if (finanzas.otrosGastos > 0) {
+      <p class="small text-secondary mt-2 mb-0">
+        <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>
+        El saldo también descuenta la mano de obra, equipos y demás gastos registrados en Finanzas.
+      </p>
+    }
     @if (finanzas.presupuesto === 0) {
       <p class="small text-secondary mt-2 mb-0">
         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>

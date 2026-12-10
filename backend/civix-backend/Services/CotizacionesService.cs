@@ -76,6 +76,9 @@ namespace civix_backend.Services
                     ClienteId = c.ClienteId,
                     ClienteNombre = c.Cliente != null ? c.Cliente.Nombre : null,
                     ClienteCorreo = c.Cliente != null ? c.Cliente.Correo : null,
+                    ClienteTipoDocumento = c.Cliente != null ? c.Cliente.TipoDocumento : null,
+                    ClienteNumeroDocumento = c.Cliente != null ? c.Cliente.NumeroDocumento : null,
+                    ClienteTelefono = c.Cliente != null ? c.Cliente.Telefono : null,
                     CreadoPorUsuarioId = c.CreadoPorUsuarioId,
                     CreadoPor = c.CreadoPor.Nombre,
                     Estado = c.Estado,
@@ -98,7 +101,22 @@ namespace civix_backend.Services
                             PrecioUnitario = d.PrecioUnitario,
                             Subtotal = d.Subtotal
                         })
-                        .ToList()
+                        .ToList(),
+                    TipoContrato = c.TipoContrato,
+                    PorcentajeAdministracion = c.PorcentajeAdministracion,
+                    PorcentajeImprevistos = c.PorcentajeImprevistos,
+                    PorcentajeUtilidad = c.PorcentajeUtilidad,
+                    PorcentajeIva = c.PorcentajeIva,
+                    PorcentajeRetencion = c.PorcentajeRetencion,
+                    CostoDirecto = c.CostoDirecto,
+                    ValorAdministracion = c.ValorAdministracion,
+                    ValorImprevistos = c.ValorImprevistos,
+                    ValorUtilidad = c.ValorUtilidad,
+                    BaseIva = c.BaseIva,
+                    ValorIva = c.ValorIva,
+                    ValorRetencion = c.ValorRetencion,
+                    ValidezDias = c.ValidezDias,
+                    FormaPago = c.FormaPago
                 })
                 .FirstOrDefaultAsync();
 
@@ -138,7 +156,7 @@ namespace civix_backend.Services
                 Activo = true
             };
 
-            CopiarDatos(dto, cotizacion);
+            CopiarDatos(dto, cotizacion, await ParametrosTributariosService.LeerAsync(_context));
 
             _context.Cotizaciones.Add(cotizacion);
             await _context.SaveChangesAsync();
@@ -174,7 +192,7 @@ namespace civix_backend.Services
             cotizacion.Detalles.Clear();
             _context.RemoveRange(anteriores);
 
-            CopiarDatos(dto, cotizacion);
+            CopiarDatos(dto, cotizacion, await ParametrosTributariosService.LeerAsync(_context));
 
             await _context.SaveChangesAsync();
 
@@ -260,7 +278,9 @@ namespace civix_backend.Services
                 FechaInicio = dto.FechaInicio?.Date,
                 FechaFinEstimada = dto.FechaFinEstimada?.Date,
                 Estado = EstadoObraInicial,
-                Presupuesto = cotizacion.Total,
+                // Presupuesto de costos: lo que la obra puede gastar (costo directo + administración + imprevistos).
+                // La utilidad y el IVA no se gastan; el valor del contrato (Total) es lo que paga el cliente.
+                Presupuesto = cotizacion.CostoDirecto + cotizacion.ValorAdministracion + cotizacion.ValorImprevistos,
                 Avance = 0,
                 Personal = 0,
                 FechaCreacion = DateTime.Now
@@ -317,6 +337,10 @@ namespace civix_backend.Services
             if (dto.Items.Count == 0)
                 return ResultadoOperacion<T>.Invalido("Agrega al menos un ítem a la cotización.");
 
+            if (dto.TipoContrato is not null && !TiposContrato.Todos.Contains(dto.TipoContrato))
+                return ResultadoOperacion<T>.Invalido(
+                    $"El tipo de contrato debe ser \"{TiposContrato.ObraConAiu}\" o \"{TiposContrato.SuministroOServicio}\".");
+
             var clienteValido = await _context.Usuarios.AnyAsync(u =>
                 u.Id == dto.ClienteId && u.Activo &&
                 u.UsuariosRoles.Any(ur => ur.Rol.Nombre == RolesSistema.Cliente));
@@ -327,8 +351,12 @@ namespace civix_backend.Services
             return null;
         }
 
-        /// <summary>Copia los datos generales y los ítems, y calcula el total (RF-009).</summary>
-        private static void CopiarDatos(GuardarCotizacionDto dto, Cotizacion cotizacion)
+        /// <summary>
+        /// Copia los datos generales y los ítems, y liquida la cotización (RF-009): costo directo,
+        /// AIU, IVA según el tipo de contrato, total y retención estimada (ver CalculadoraCotizacion).
+        /// Los porcentajes quedan guardados en la cotización.
+        /// </summary>
+        private static void CopiarDatos(GuardarCotizacionDto dto, Cotizacion cotizacion, ParametrosTributarios parametros)
         {
             cotizacion.NombreProyecto = dto.NombreProyecto.Trim();
             cotizacion.ClienteId = dto.ClienteId;
@@ -345,9 +373,35 @@ namespace civix_backend.Services
                 });
             }
 
+            var condiciones = new CondicionesCotizacion(
+                TipoContrato: dto.TipoContrato ?? TiposContrato.ObraConAiu,
+                PorcentajeAdministracion: dto.PorcentajeAdministracion ?? 0m,
+                PorcentajeImprevistos: dto.PorcentajeImprevistos ?? 0m,
+                PorcentajeUtilidad: dto.PorcentajeUtilidad ?? 0m,
+                PorcentajeIva: dto.PorcentajeIva ?? 0m,
+                PorcentajeRetencion: dto.AplicaRetencion ? parametros.PorcentajeRetencionConstruccion : 0m,
+                BaseMinimaRetencion: parametros.ValorUvt * parametros.BaseMinimaRetencionUvt);
+
             // Igual que la columna calculada Subtotal: cada subtotal se redondea a 2 decimales.
-            cotizacion.Total = dto.Items.Sum(i =>
-                Math.Round(i.Cantidad * i.PrecioUnitario, 2, MidpointRounding.AwayFromZero));
+            var liquidacion = CalculadoraCotizacion.Calcular(
+                dto.Items.Select(i => (i.Cantidad, i.PrecioUnitario)), condiciones);
+
+            cotizacion.TipoContrato = condiciones.TipoContrato;
+            cotizacion.PorcentajeAdministracion = condiciones.PorcentajeAdministracion;
+            cotizacion.PorcentajeImprevistos = condiciones.PorcentajeImprevistos;
+            cotizacion.PorcentajeUtilidad = condiciones.PorcentajeUtilidad;
+            cotizacion.PorcentajeIva = condiciones.PorcentajeIva;
+            cotizacion.PorcentajeRetencion = condiciones.PorcentajeRetencion;
+            cotizacion.CostoDirecto = liquidacion.CostoDirecto;
+            cotizacion.ValorAdministracion = liquidacion.ValorAdministracion;
+            cotizacion.ValorImprevistos = liquidacion.ValorImprevistos;
+            cotizacion.ValorUtilidad = liquidacion.ValorUtilidad;
+            cotizacion.BaseIva = liquidacion.BaseIva;
+            cotizacion.ValorIva = liquidacion.ValorIva;
+            cotizacion.ValorRetencion = liquidacion.ValorRetencion;
+            cotizacion.Total = liquidacion.Total;
+            cotizacion.ValidezDias = dto.ValidezDias ?? parametros.ValidezDiasPorDefecto;
+            cotizacion.FormaPago = string.IsNullOrWhiteSpace(dto.FormaPago) ? null : dto.FormaPago.Trim();
         }
 
         /// <summary>Siguiente número del año: COT-2026-0001, COT-2026-0002…</summary>

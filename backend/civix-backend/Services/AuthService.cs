@@ -48,7 +48,13 @@ namespace civix_backend.Services
         /// Valida correo y contraseña. Devuelve null si las credenciales no son válidas
         /// o si el usuario está inactivo (el controlador responde 401 en ambos casos).
         /// </summary>
-        public async Task<AuthResponseDto?> LoginAsync(LoginDto dto)
+        public async Task<AuthResponseDto?> LoginAsync(LoginDto dto) => (await IniciarSesionAsync(dto)).Datos;
+
+        /// <summary>
+        /// Igual que LoginAsync, pero distingue el caso "credenciales correctas, correo sin verificar"
+        /// para que la pantalla lleve al usuario a escribir el código que se le envió.
+        /// </summary>
+        public async Task<ResultadoLogin> IniciarSesionAsync(LoginDto dto)
         {
             var correo = NormalizarCorreo(dto.Correo);
 
@@ -60,14 +66,20 @@ namespace civix_backend.Services
             if (usuario is null)
             {
                 _passwordHasher.HashPassword(UsuarioFicticio, dto.Password);
-                return null;
+                return ResultadoLogin.Fallido;
             }
 
             var resultado = VerificarPassword(usuario, dto.Password);
 
             if (resultado == PasswordVerificationResult.Failed || !usuario.Activo)
             {
-                return null;
+                return ResultadoLogin.Fallido;
+            }
+
+            // Solo después de comprobar la contraseña se revela que falta verificar el correo.
+            if (!usuario.CorreoVerificado)
+            {
+                return new ResultadoLogin(null, CorreoSinVerificar: true);
             }
 
             // Si el hash se creó con parámetros antiguos, se actualiza al formato actual.
@@ -77,7 +89,7 @@ namespace civix_backend.Services
                 await _context.SaveChangesAsync();
             }
 
-            return GenerarRespuesta(usuario);
+            return new ResultadoLogin(GenerarRespuesta(usuario), CorreoSinVerificar: false);
         }
 
         /// <summary>
@@ -88,9 +100,21 @@ namespace civix_backend.Services
         {
             var correo = NormalizarCorreo(dto.Correo);
 
+            var errorCorreo = ValidacionCorreo.Validar(correo);
+            if (errorCorreo is not null)
+            {
+                return ResultadoRegistro.Invalido(errorCorreo);
+            }
+
             if (await _context.Usuarios.AnyAsync(u => u.Correo == correo))
             {
                 return ResultadoRegistro.Conflicto(MensajeCorreoDuplicado);
+            }
+
+            var (documento, errorDocumento) = DatosTributarios.Validar(dto.TipoDocumento, dto.NumeroDocumento);
+            if (errorDocumento is not null)
+            {
+                return ResultadoRegistro.Invalido(errorDocumento);
             }
 
             var rolId = solicitadoPorAdministrador && dto.RolId.HasValue
@@ -109,7 +133,13 @@ namespace civix_backend.Services
                 Nombre = dto.Nombre.Trim(),
                 Correo = correo,
                 Activo = true,
-                FechaCreacion = DateTime.Now
+                FechaCreacion = DateTime.Now,
+                // El registro público debe confirmar el correo con un código; la cuenta que crea
+                // un Administrador queda verificada (él responde por el correo que escribió).
+                CorreoVerificado = solicitadoPorAdministrador,
+                TipoDocumento = documento is null ? null : dto.TipoDocumento,
+                NumeroDocumento = documento,
+                Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim()
             };
 
             usuario.PasswordHash = _passwordHasher.HashPassword(usuario, dto.Password);
@@ -143,7 +173,8 @@ namespace civix_backend.Services
             }
         }
 
-        private AuthResponseDto GenerarRespuesta(Usuario usuario)
+        /// <summary>Token y datos de sesión. El usuario debe venir con UsuariosRoles y Rol cargados.</summary>
+        public AuthResponseDto GenerarRespuesta(Usuario usuario)
         {
             var roles = usuario.UsuariosRoles
                 .Select(ur => ur.Rol.Nombre)
@@ -190,6 +221,12 @@ namespace civix_backend.Services
         }
 
         private static string NormalizarCorreo(string correo) => correo.Trim().ToLowerInvariant();
+    }
+
+    /// <summary>Resultado del inicio de sesión.</summary>
+    public record ResultadoLogin(AuthResponseDto? Datos, bool CorreoSinVerificar)
+    {
+        public static readonly ResultadoLogin Fallido = new(null, false);
     }
 
     /// <summary>

@@ -22,6 +22,11 @@ namespace civix_backend.DTOs.Usuarios
 
         /// <summary>Obras a las que el usuario está asignado (activas en dbo.ObraUsuarios).</summary>
         public int ObrasAsignadas { get; set; }
+
+        public bool CorreoVerificado { get; set; }
+        public string? TipoDocumento { get; set; }
+        public string? NumeroDocumento { get; set; }
+        public string? Telefono { get; set; }
     }
 
     /// <summary>
@@ -47,5 +52,15 @@ namespace civix_backend.DTOs.Usuarios
         [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
         [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "La contraseña debe incluir letras y números.")]
         public string? Password { get; set; }
+
+        /// <summary>CC, NIT, CE o PAS. Opcional; si viene, el número es obligatorio.</summary>
+        public string? TipoDocumento { get; set; }
+
+        [StringLength(25)]
+        public string? NumeroDocumento { get; set; }
+
+        [StringLength(20, ErrorMessage = "El teléfono admite máximo 20 caracteres.")]
+        [RegularExpression(@"^[0-9+()\-\s]*$", ErrorMessage = "El teléfono solo puede tener números, espacios, +, ( ) y -.")]
+        public string? Telefono { get; set; }
     }
 }

@@ -103,6 +103,10 @@ export class Usuarios implements OnInit {
       activo: [true],
       password: [''],
       confirmar: [''],
+      // Datos para cotizar (opcionales): cédula o NIT y teléfono.
+      tipoDocumento: [''],
+      numeroDocumento: ['', [Validators.maxLength(25)]],
+      telefono: ['', [Validators.maxLength(20), Validators.pattern(/^[0-9+()\-\s]*$/)]],
     },
     { validators: passwordsCoinciden },
   );
@@ -168,7 +172,17 @@ export class Usuarios implements OnInit {
 
   protected abrirNuevo(): void {
     this.prepararFormulario(true);
-    this.form.reset({ nombre: '', correo: '', rolId: 2, activo: true, password: '', confirmar: '' });
+    this.form.reset({
+      nombre: '',
+      correo: '',
+      rolId: 2,
+      activo: true,
+      password: '',
+      confirmar: '',
+      tipoDocumento: '',
+      numeroDocumento: '',
+      telefono: '',
+    });
     this.editandoId.set(0);
   }
 
@@ -181,6 +195,9 @@ export class Usuarios implements OnInit {
       activo: usuario.activo,
       password: '',
       confirmar: '',
+      tipoDocumento: usuario.tipoDocumento ?? '',
+      numeroDocumento: usuario.numeroDocumento ?? '',
+      telefono: usuario.telefono ?? '',
     });
     this.editandoId.set(usuario.id);
   }
@@ -225,7 +242,13 @@ export class Usuarios implements OnInit {
       return;
     }
 
-    const { nombre, correo, rolId, activo, password } = this.form.getRawValue();
+    const { nombre, correo, rolId, activo, password, tipoDocumento, numeroDocumento, telefono } =
+      this.form.getRawValue();
+    const datosTributarios = {
+      tipoDocumento: tipoDocumento || null,
+      numeroDocumento: numeroDocumento.trim() || null,
+      telefono: telefono.trim() || null,
+    };
     const id = this.editandoId() ?? 0;
 
     this.guardando.set(true);
@@ -240,12 +263,14 @@ export class Usuarios implements OnInit {
             rolId: Number(rolId),
             activo,
             password: password ? password : null,
+            ...datosTributarios,
           })
         : this.usuariosService.crear({
             nombre: nombre.trim(),
             correo: correo.trim(),
             password,
             rolId: Number(rolId),
+            ...datosTributarios,
           });
 
     peticion.subscribe({

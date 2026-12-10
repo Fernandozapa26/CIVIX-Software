@@ -34,6 +34,20 @@ export const routes: Routes = [
       },
     ],
   },
+  // Verificación del correo con el código de 6 dígitos (después del registro o del login).
+  {
+    path: 'verificar-correo',
+    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    canActivate: [guestGuard],
+    children: [
+      {
+        path: '',
+        title: 'Verificar correo',
+        loadComponent: () =>
+          import('./features/auth/verificar-correo/verificar-correo').then((m) => m.VerificarCorreo),
+      },
+    ],
+  },
   // Recuperación de contraseña: paso 1 (pedir el enlace por correo)
   {
     path: 'recuperar-password',
@@ -132,6 +146,22 @@ export const routes: Routes = [
         canActivate: [authGuard],
         data: { roles: [ROLES.administrador] },
         loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios),
+      },
+      {
+        path: 'finanzas',
+        title: 'Finanzas',
+        canActivate: [authGuard],
+        data: { roles: ROLES_GESTION },
+        loadComponent: () => import('./features/finanzas/finanzas').then((m) => m.Finanzas),
+      },
+      {
+        // Configuración: solo Administrador
+        path: 'configuracion',
+        title: 'Configuración',
+        canActivate: [authGuard],
+        data: { roles: [ROLES.administrador] },
+        loadComponent: () =>
+          import('./features/configuracion/configuracion').then((m) => m.Configuracion),
       },
       {
         path: 'materiales',

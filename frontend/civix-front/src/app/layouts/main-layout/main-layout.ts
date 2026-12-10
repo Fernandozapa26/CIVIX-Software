@@ -94,6 +94,13 @@ export class MainLayout {
       roles: ROLES_GESTION,
     },
     {
+      label: 'Finanzas',
+      icon: 'bi-cash-coin',
+      route: '/app/finanzas',
+      descripcion: 'Gastos, pagos y presupuesto',
+      roles: ROLES_GESTION,
+    },
+    {
       label: 'Avances',
       icon: 'bi-graph-up-arrow',
       route: '/app/avances',
@@ -105,6 +112,13 @@ export class MainLayout {
       icon: 'bi-people',
       route: '/app/usuarios',
       descripcion: 'Clientes e ingenieros',
+      roles: [ROLES.administrador],
+    },
+    {
+      label: 'Configuración',
+      icon: 'bi-sliders',
+      route: '/app/configuracion',
+      descripcion: 'Impuestos y auditoría',
       roles: [ROLES.administrador],
     },
   ];

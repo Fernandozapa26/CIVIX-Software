@@ -40,6 +40,15 @@ namespace civix_backend.Data.Configurations
             entity.Property(u => u.FechaCreacion)
                   .HasColumnType("datetime2")
                   .IsRequired();
+
+            // Columnas agregadas con database/scripts/012_verificacion_correo_documento.sql.
+            entity.Property(u => u.CorreoVerificado).IsRequired();
+            entity.Property(u => u.CodigoVerificacionHash).HasMaxLength(100);
+            entity.Property(u => u.CodigoVerificacionExpira).HasColumnType("datetime2");
+            entity.Property(u => u.IntentosVerificacion).IsRequired();
+            entity.Property(u => u.TipoDocumento).HasMaxLength(5);
+            entity.Property(u => u.NumeroDocumento).HasMaxLength(20);
+            entity.Property(u => u.Telefono).HasMaxLength(20);
         }
     }
 }

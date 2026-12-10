@@ -19,11 +19,16 @@ builder.Logging.AddSimpleConsole(opciones =>
     opciones.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
 });
 
+// Auditoría automática de los cambios (quién, qué y cuándo): ver Data/AuditoriaInterceptor.cs.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuditoriaInterceptor>();
+
 // Configuración de la conexión a SQL Server
-builder.Services.AddDbContext<CivixDbContext>(options =>
+builder.Services.AddDbContext<CivixDbContext>((servicios, options) =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("CivixConnection")
     )
+    .AddInterceptors(servicios.GetRequiredService<AuditoriaInterceptor>())
 );
 
 // Registro del servicio de materiales
@@ -32,6 +37,9 @@ builder.Services.AddScoped<ObraMaterialesService>();
 builder.Services.AddScoped<ObrasService>();
 builder.Services.AddScoped<CotizacionesService>();
 builder.Services.AddScoped<InicioService>();
+builder.Services.AddScoped<FinanzasService>();
+builder.Services.AddSingleton<SoportesGastoService>();
+builder.Services.AddScoped<ParametrosTributariosService>();
 
 // --- Autenticación y autorización ---
 
@@ -74,11 +82,23 @@ builder.Services.AddSingleton<IEnviadorCorreo, SmtpEnviadorCorreo>();
 builder.Services.AddSingleton(
     builder.Configuration.GetSection(ContactoOptions.Seccion).Get<ContactoOptions>() ?? new ContactoOptions());
 builder.Services.AddScoped<RecuperacionPasswordService>();
+builder.Services.AddScoped<VerificacionCorreoService>();
 
 // Límite de intentos por IP para los endpoints de recuperación (evita abuso y envío masivo de correos).
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy(civix_backend.Controllers.AuthController.PoliticaRecuperacion, contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0
+            }));
+
+    // Registro, verificación del correo y reenvío del código: máximo 10 cada 15 minutos por IP.
+    options.AddPolicy(civix_backend.Controllers.AuthController.PoliticaVerificacion, contexto =>
         RateLimitPartition.GetFixedWindowLimiter(
             contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
             _ => new FixedWindowRateLimiterOptions

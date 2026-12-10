@@ -1,0 +1,23 @@
+
+/* Liquidación con AIU e IVA */
+.liquidacion {
+  th {
+    font-weight: 500;
+    color: var(--cx-texto);
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.liquidacion-total {
+  th,
+  td {
+    border-top: 2px solid var(--cx-amarillo);
+    color: var(--cx-petroleo);
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+}

@@ -60,14 +60,25 @@ export async function descargarPdfCotizacion(cotizacion: CotizacionDetalle): Pro
 
   const columna2 = ancho / 2 + 4;
 
+  const documentoCliente = cotizacion.clienteNumeroDocumento
+    ? `${cotizacion.clienteTipoDocumento ?? ''} ${cotizacion.clienteNumeroDocumento}`.trim()
+    : '';
+
   filaDato('Cliente', cotizacion.clienteNombre ?? '', margen);
   filaDato('Proyecto', cotizacion.nombreProyecto, columna2);
   y += 13;
-  filaDato('Correo del cliente', cotizacion.clienteCorreo ?? '', margen);
+  filaDato('Documento del cliente', documentoCliente, margen);
   filaDato('Ubicación', cotizacion.ubicacion ?? '', columna2);
   y += 13;
+  filaDato('Correo del cliente', cotizacion.clienteCorreo ?? '', margen);
+  filaDato('Tipo de contrato', cotizacion.tipoContrato ?? '', columna2);
+  y += 13;
   filaDato('Elaborada por', cotizacion.creadoPor, margen);
-  filaDato('Estado', cotizacion.estado, columna2);
+  filaDato(
+    'Válida hasta',
+    cotizacion.validaHasta ? formatearFechaCorta(cotizacion.validaHasta) : '',
+    columna2,
+  );
   y += 13;
 
   if (cotizacion.descripcion) {
@@ -118,19 +129,116 @@ export async function descargarPdfCotizacion(cotizacion: CotizacionDetalle): Pro
     },
   });
 
-  // Total (RF-009)
+  // Liquidación (RF-009): costo directo, AIU, IVA, total y retención estimada.
   const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-  const yTotal = finalY + 10;
+  const esAiu = cotizacion.tipoContrato === 'Obra con AIU';
+  const filas: [string, string][] = [
+    ['Costo directo', formatearPesos(cotizacion.costoDirecto ?? cotizacion.total)],
+  ];
+  if (cotizacion.valorAdministracion || cotizacion.valorImprevistos || cotizacion.valorUtilidad) {
+    filas.push(
+      [`Administración (${cotizacion.porcentajeAdministracion} %)`, formatearPesos(cotizacion.valorAdministracion)],
+      [`Imprevistos (${cotizacion.porcentajeImprevistos} %)`, formatearPesos(cotizacion.valorImprevistos)],
+      [`Utilidad (${cotizacion.porcentajeUtilidad} %)`, formatearPesos(cotizacion.valorUtilidad)],
+      ['Subtotal antes de IVA', formatearPesos(cotizacion.subtotalAntesIva)],
+    );
+  }
+  if (cotizacion.valorIva) {
+    filas.push([
+      `IVA ${cotizacion.porcentajeIva} % sobre ${esAiu ? 'la utilidad' : 'el subtotal'} (${formatearPesos(cotizacion.baseIva)})`,
+      formatearPesos(cotizacion.valorIva),
+    ]);
+  }
+
+  // Si no queda espacio para la liquidación, las condiciones y la firma, se pasa a otra página.
+  let inicioLiquidacion = finalY + 6;
+  if (inicioLiquidacion > doc.internal.pageSize.getHeight() - 110) {
+    doc.addPage();
+    inicioLiquidacion = 20;
+  }
+
+  autoTable(doc, {
+    startY: inicioLiquidacion,
+    margin: { left: ancho - margen - 110, right: margen },
+    body: filas,
+    theme: 'plain',
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.6, textColor: COLOR_PRIMARIO },
+    columnStyles: { 1: { halign: 'right', cellWidth: 38 } },
+  });
+
+  let yTotal =
+    (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
 
   doc.setDrawColor(...COLOR_ACENTO);
   doc.setLineWidth(0.8);
-  doc.line(ancho - margen - 80, yTotal - 6, ancho - margen, yTotal - 6);
+  doc.line(ancho - margen - 110, yTotal - 6, ancho - margen, yTotal - 6);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(...COLOR_PRIMARIO);
-  doc.text('TOTAL', ancho - margen - 80, yTotal);
+  doc.text('TOTAL', ancho - margen - 110, yTotal);
   doc.setFontSize(14);
   doc.text(formatearPesos(cotizacion.total), ancho - margen, yTotal, { align: 'right' });
+
+  if (cotizacion.valorRetencion) {
+    yTotal += 7;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...COLOR_TEXTO_SUAVE);
+    doc.text(
+      `Retención en la fuente estimada (${cotizacion.porcentajeRetencion} %)`,
+      ancho - margen - 110,
+      yTotal,
+    );
+    doc.text(`-${formatearPesos(cotizacion.valorRetencion)}`, ancho - margen, yTotal, {
+      align: 'right',
+    });
+    yTotal += 6;
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...COLOR_PRIMARIO);
+    doc.text('Valor neto a recibir', ancho - margen - 110, yTotal);
+    doc.text(formatearPesos(cotizacion.valorNeto), ancho - margen, yTotal, { align: 'right' });
+  }
+
+  // Condiciones comerciales y nota tributaria
+  let yCondiciones = yTotal + 12;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLOR_TEXTO_SUAVE);
+  doc.text('CONDICIONES', margen, yCondiciones);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...COLOR_PRIMARIO);
+
+  const condiciones = [
+    `Validez de la oferta: ${cotizacion.validezDias || 30} días, hasta el ${formatearFechaCorta(cotizacion.validaHasta ?? cotizacion.fecha)}.`,
+    `Forma de pago: ${cotizacion.formaPago || 'a convenir con el cliente'}.`,
+    esAiu
+      ? 'Contrato de construcción con AIU: el IVA se liquida sobre la utilidad (art. 3 del Decreto 1372 de 1992).'
+      : 'El IVA se liquida sobre el valor total antes de IVA.',
+  ];
+  if (cotizacion.valorRetencion) {
+    condiciones.push(
+      'La retención en la fuente la practica el cliente al pagar; el valor mostrado es una estimación.',
+    );
+  }
+
+  for (const linea of condiciones) {
+    yCondiciones += 5;
+    const partes = doc.splitTextToSize(`• ${linea}`, ancho - margen * 2) as string[];
+    doc.text(partes, margen, yCondiciones);
+    yCondiciones += (partes.length - 1) * 4.5;
+  }
+
+  // Firma de aceptación
+  const yFirma = Math.min(yCondiciones + 22, doc.internal.pageSize.getHeight() - 22);
+  doc.setDrawColor(...COLOR_TEXTO_SUAVE);
+  doc.setLineWidth(0.3);
+  doc.line(margen, yFirma, margen + 70, yFirma);
+  doc.line(ancho - margen - 70, yFirma, ancho - margen, yFirma);
+  doc.setFontSize(8);
+  doc.setTextColor(...COLOR_TEXTO_SUAVE);
+  doc.text(`Elaboró: ${cotizacion.creadoPor}`, margen, yFirma + 4);
+  doc.text('Aceptación del cliente (firma y fecha)', ancho - margen - 70, yFirma + 4);
 
   // Pie de página
   const alto = doc.internal.pageSize.getHeight();

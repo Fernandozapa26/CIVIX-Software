@@ -6,6 +6,30 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el p
 
 ## [Unreleased]
 
+### Added
+- Finanzas de obra (`/app/finanzas`): gastos de mano de obra, equipos, transporte, subcontratos y otros con proveedor
+  (NIT validado con dígito de verificación), número de factura o recibo, IVA y archivo de soporte; pagos del cliente
+  (anticipo, abonos y pago final); resumen con presupuesto, ejecutado, saldo, contrato, cobrado, cartera, flujo de caja,
+  ejecutado por categoría y semáforo que compara el gasto con el avance físico. Script `010_gastos_pagos_obra.sql`.
+- Liquidación de cotizaciones con AIU e IVA: en "Obra con AIU" el IVA se calcula sobre la utilidad (Decreto 1372 de 1992,
+  art. 3) y en "Suministro o servicio" sobre todo el valor; retención en la fuente estimada, valor neto, validez y
+  forma de pago. El PDF muestra el desglose, las condiciones y los espacios de firma. Script `011_parametros_tributarios_aiu.sql`.
+- Configuración (solo Administrador): parámetros tributarios (IVA, retención, UVT, AIU sugerido) y auditoría.
+- Verificación del correo con código de 6 dígitos al registrarse; se rechazan correos desechables.
+  Tipo y número de documento (CC, NIT, CE, PAS) y teléfono del usuario. Script `012_verificacion_correo_documento.sql`.
+- Auditoría automática de creaciones, modificaciones y eliminaciones con usuario, fecha e IP. Script `013_auditoria.sql`.
+- Datos de demostración realistas: `database/scripts/opcional/datos_demostracion.sql`.
+- ADR-0005 (control financiero y tributario) y ADR-0006 (verificación del correo y auditoría).
+
+### Changed
+- Al aprobar una cotización, el presupuesto de la obra es el de costos (costo directo + administración + imprevistos);
+  el total con IVA queda como valor del contrato.
+- El saldo del módulo de Materiales también descuenta los demás gastos de la obra.
+- Una obra archivada con gastos o pagos no se puede eliminar definitivamente.
+
+### Removed
+- Controlador de ejemplo `WeatherForecast` de la plantilla de .NET.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

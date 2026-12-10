@@ -138,7 +138,16 @@ namespace civix_backend.DTOs.ObraMateriales
         public decimal Presupuesto { get; set; }
         public int? CotizacionId { get; set; }
         public string? CotizacionNumero { get; set; }
+        /// <summary>Costo de los materiales.</summary>
         public decimal Ejecutado { get; set; }
+
+        /// <summary>Gastos de la obra distintos de los materiales (módulo de Finanzas).</summary>
+        public decimal OtrosGastos { get; set; }
+
+        /// <summary>Ejecutado + OtrosGastos.</summary>
+        public decimal EjecutadoTotal { get; set; }
+
+        /// <summary>Presupuesto − EjecutadoTotal.</summary>
         public decimal Saldo { get; set; }
         public decimal PorcentajeEjecutado { get; set; }
         public bool Excedido { get; set; }
