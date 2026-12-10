@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, switchMap, of } from 'rxjs';
 
@@ -137,6 +137,11 @@ export class Finanzas {
 
   constructor() {
     this.cargarObras();
+
+    // Al marcar o desmarcar "El proveedor no entregó factura" se bloquea o libera el número del soporte.
+    this.formGasto.controls.soporteInterno.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.actualizarCampoSoporte());
   }
 
   // ---------- Carga ----------
