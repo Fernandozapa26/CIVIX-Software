@@ -34,6 +34,20 @@ export const routes: Routes = [
       },
     ],
   },
+  // Verificación del correo con el código de 6 dígitos (después del registro o del login).
+  {
+    path: 'verificar-correo',
+    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    canActivate: [guestGuard],
+    children: [
+      {
+        path: '',
+        title: 'Verificar correo',
+        loadComponent: () =>
+          import('./features/auth/verificar-correo/verificar-correo').then((m) => m.VerificarCorreo),
+      },
+    ],
+  },
   // Recuperación de contraseña: paso 1 (pedir el enlace por correo)
   {
     path: 'recuperar-password',

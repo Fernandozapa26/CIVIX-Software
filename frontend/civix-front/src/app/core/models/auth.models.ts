@@ -23,7 +23,24 @@ export interface RegisterRequest {
   correo: string;
   password: string;
   rolId?: number;
+  /** CC, NIT, CE o PAS (opcional). */
+  tipoDocumento?: string | null;
+  numeroDocumento?: string | null;
+  telefono?: string | null;
 }
+
+/**
+ * Respuesta del registro público: la cuenta queda pendiente hasta verificar el correo
+ * con el código de 6 dígitos (no trae token).
+ */
+export interface RegistroPendiente {
+  requiereVerificacion: true;
+  correo: string;
+  mensaje: string;
+}
+
+/** Código que devuelve el login (403) cuando falta verificar el correo. */
+export const CODIGO_CORREO_NO_VERIFICADO = 'CORREO_NO_VERIFICADO';
 
 /** Respuesta de login y registro (equivale a AuthResponseDto en el backend). */
 export interface AuthResponse {

@@ -8,6 +8,7 @@ import {
   AuthResponse,
   LoginRequest,
   RegisterRequest,
+  RegistroPendiente,
   RolCivix,
   ROLES,
   UsuarioSesion,
@@ -64,10 +65,34 @@ export class AuthService {
       .pipe(tap((respuesta) => this.guardarSesion(respuesta)));
   }
 
-  register(datos: RegisterRequest): Observable<AuthResponse> {
+  /**
+   * Registro público: la API responde que falta verificar el correo (sin token).
+   * Si por alguna razón trae token (cuenta ya verificada), se guarda la sesión.
+   */
+  register(datos: RegisterRequest): Observable<AuthResponse | RegistroPendiente> {
+    return this.http.post<AuthResponse | RegistroPendiente>(`${this.apiUrl}/register`, datos).pipe(
+      tap((respuesta) => {
+        if ('token' in respuesta) {
+          this.guardarSesion(respuesta);
+        }
+      }),
+    );
+  }
+
+  // ---------- Verificación del correo ----------
+
+  /** Confirma el correo con el código de 6 dígitos; si es correcto, la API devuelve la sesión. */
+  verificarCorreo(correo: string, codigo: string): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.apiUrl}/register`, datos)
+      .post<AuthResponse>(`${this.apiUrl}/verificar-correo`, { correo, codigo })
       .pipe(tap((respuesta) => this.guardarSesion(respuesta)));
+  }
+
+  /** Pide un código nuevo. La API responde igual exista o no la cuenta. */
+  reenviarCodigo(correo: string): Observable<string> {
+    return this.http
+      .post<{ mensaje: string }>(`${this.apiUrl}/reenviar-codigo`, { correo })
+      .pipe(map((respuesta) => respuesta.mensaje));
   }
 
   // ---------- Recuperación de contraseña ----------

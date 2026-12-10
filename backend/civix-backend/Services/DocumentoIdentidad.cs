@@ -113,3 +113,28 @@ namespace civix_backend.Services
         }
     }
 }
+
+namespace civix_backend.Services
+{
+    /// <summary>Validación de los datos tributarios opcionales de un usuario (tipo y número de documento).</summary>
+    public static class DatosTributarios
+    {
+        /// <summary>
+        /// Sin tipo ni número: válido (los datos son opcionales). Con tipo: el número es obligatorio y se valida.
+        /// Devuelve el número normalizado o null si no se enviaron datos.
+        /// </summary>
+        public static (string? Numero, string? Error) Validar(string? tipo, string? numero)
+        {
+            var sinTipo = string.IsNullOrWhiteSpace(tipo);
+            var sinNumero = string.IsNullOrWhiteSpace(numero);
+
+            if (sinTipo && sinNumero)
+                return (null, null);
+
+            if (sinTipo)
+                return (null, "Selecciona el tipo de documento (CC, NIT, CE o PAS).");
+
+            return DocumentoIdentidad.Validar(tipo!, numero);
+        }
+    }
+}
