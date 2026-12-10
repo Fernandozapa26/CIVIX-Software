@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
 using civix_backend.Configuration;
+using civix_backend.Data;
 using civix_backend.DTOs.Auth;
 using civix_backend.Models;
 using civix_backend.Services;
