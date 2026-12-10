@@ -45,6 +45,49 @@
 
   <div class="fila">
     <div class="campo">
+      <label for="registro-tipo-documento">Tipo de documento</label>
+      <div class="entrada">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="9" cy="11" r="2" />
+          <path d="M6 16a3 3 0 0 1 6 0" />
+          <path d="M15 10h3M15 14h3" />
+        </svg>
+        <select id="registro-tipo-documento" formControlName="tipoDocumento"
+          [attr.aria-invalid]="campoInvalido('tipoDocumento')"
+          aria-describedby="registro-tipo-documento-error">
+          <option value="" disabled>Selecciona…</option>
+          @for (tipo of tiposDocumento; track tipo.valor) {
+            <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
+          }
+        </select>
+      </div>
+      @if (campoInvalido('tipoDocumento')) {
+        <p class="error-campo" id="registro-tipo-documento-error">{{ mensajeCampo('tipoDocumento') }}</p>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="registro-numero-documento">Número de documento</label>
+      <div class="entrada">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
+        </svg>
+        <input id="registro-numero-documento" type="text" formControlName="numeroDocumento"
+          placeholder="Ej.: 1020304050 o 900123456-8" autocomplete="off" inputmode="text"
+          [attr.aria-invalid]="campoInvalido('numeroDocumento')"
+          aria-describedby="registro-numero-documento-error" />
+      </div>
+      @if (campoInvalido('numeroDocumento')) {
+        <p class="error-campo" id="registro-numero-documento-error">{{ mensajeCampo('numeroDocumento') }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="fila">
+    <div class="campo">
       <label for="registro-password">Contraseña</label>
       <div class="entrada">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"

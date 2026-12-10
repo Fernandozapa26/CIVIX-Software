@@ -16,6 +16,17 @@ import { obtenerMensajeError } from '../../../core/utils/http-error';
 /** Mismas reglas que RegisterDto en el backend: mínimo 8 caracteres, con letras y números. */
 const PATRON_PASSWORD = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 
+/** Tipos de documento que acepta el backend (DocumentoIdentidad). */
+export const TIPOS_DOCUMENTO = [
+  { valor: 'CC', etiqueta: 'Cédula de ciudadanía' },
+  { valor: 'NIT', etiqueta: 'NIT' },
+  { valor: 'CE', etiqueta: 'Cédula de extranjería' },
+  { valor: 'PAS', etiqueta: 'Pasaporte' },
+] as const;
+
+/** Números, puntos, espacios y un guion para el dígito de verificación del NIT. */
+const PATRON_NUMERO_DOCUMENTO = /^[A-Za-z0-9.\s-]+$/;
+
 /** Valida que "password" y "confirmar" sean iguales. */
 const passwordsCoinciden: ValidatorFn = (grupo: AbstractControl): ValidationErrors | null => {
   const password = grupo.get('password')?.value as string | undefined;
@@ -23,7 +34,13 @@ const passwordsCoinciden: ValidatorFn = (grupo: AbstractControl): ValidationErro
   return password === confirmar ? null : { noCoinciden: true };
 };
 
-type CampoRegistro = 'nombre' | 'correo' | 'password' | 'confirmar';
+type CampoRegistro =
+  | 'nombre'
+  | 'correo'
+  | 'tipoDocumento'
+  | 'numeroDocumento'
+  | 'password'
+  | 'confirmar';
 
 /**
  * Registro público. El backend asigna siempre el rol Cliente a estas cuentas;
@@ -41,6 +58,7 @@ export class Register {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
+  protected readonly tiposDocumento = TIPOS_DOCUMENTO;
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -48,6 +66,12 @@ export class Register {
     {
       nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(150)]],
       correo: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+      // El documento es obligatorio: sale en las cotizaciones y contratos del cliente.
+      tipoDocumento: ['', [Validators.required]],
+      numeroDocumento: [
+        '',
+        [Validators.required, Validators.maxLength(25), Validators.pattern(PATRON_NUMERO_DOCUMENTO)],
+      ],
       password: [
         '',
         [
@@ -81,6 +105,10 @@ export class Register {
         return 'El nombre debe tener entre 3 y 150 caracteres.';
       case 'correo':
         return 'El correo no tiene un formato válido.';
+      case 'tipoDocumento':
+        return 'Selecciona el tipo de documento.';
+      case 'numeroDocumento':
+        return 'Escribe solo números (el NIT puede llevar guion y dígito de verificación).';
       case 'password':
         return 'Usa al menos 8 caracteres, con letras y números.';
       case 'confirmar':
@@ -98,13 +126,19 @@ export class Register {
       return;
     }
 
-    const { nombre, correo, password } = this.form.getRawValue();
+    const { nombre, correo, tipoDocumento, numeroDocumento, password } = this.form.getRawValue();
 
     this.enviando.set(true);
     this.error.set(null);
 
     this.authService
-      .register({ nombre: nombre.trim(), correo: correo.trim(), password })
+      .register({
+        nombre: nombre.trim(),
+        correo: correo.trim(),
+        tipoDocumento,
+        numeroDocumento: numeroDocumento.trim(),
+        password,
+      })
       .pipe(finalize(() => this.enviando.set(false)))
       .subscribe({
         next: (respuesta) => {
